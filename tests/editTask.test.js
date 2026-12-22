@@ -493,5 +493,72 @@ describe('Unit Tests for Edit Task', () => {
         });
     })
 
+    describe('Error Handling and Exceptions Validations', () => {
+        const checkDataWithMockValue = async ({
+            errorValue,
+            statusCode = 400,
+            msg,
+            isRejectedValue = false
+        }) => {
+            if (isRejectedValue) {
+                fs.readFile.mockRejectedValue(errorValue);
+            } else {
+                fs.readFile.mockResolvedValue(errorValue);
+            }
+
+
+            const req = { params: { id: 't01' }, body: defaultBody };
+            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+            await editTask(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(statusCode);
+            checkDataIsEqual(res.json.mock.calls[0][0].message, msg)
+        }
+
+        // invalid JSON syntax (missing curly braces)
+        it('should return 400 when JSON syntax is invalid', async () => {
+            await checkDataWithMockValue({
+                errorValue: '{invalid',
+                msg: 'Invalid JSON syntax'
+            })
+        });
+        // invalid json structure (missing [] at the front)
+        it('should return 500 when JSON structure is invalid', async () => {
+            await checkDataWithMockValue({
+                errorValue: '{}',
+                statusCode: 500,
+                msg: 'Invalid JSON structure'
+            })
+        });
+        // no data in json file (e.g. file existed but no content inside the file)
+        it('should return 500 when the JSON file is empty', async () => {
+            await checkDataWithMockValue({
+                errorValue: '',
+                statusCode: 500,
+                msg: 'Empty JSON file'
+            })
+        });
+        // missing fields (undefined)
+        it('should return 500 when task fields are missing', async () => {
+            await checkDataWithMockValue({
+                errorValue: JSON.stringify([{ id: 't01' }]),
+                statusCode: 500,
+                msg: 'Missing data field(s) of a task!'
+            })
+        });
+        // task.json does not exist
+        it('should return 404 when the task file does not exist', async () => {
+            const error = new Error('File not found');
+            error.code = 'ENOENT';
+
+            await checkDataWithMockValue({
+                errorValue: error,
+                statusCode: 404,
+                msg: 'No task found to edit.',
+                isRejectedValue: true
+            })
+        });
+    })
 
 });
