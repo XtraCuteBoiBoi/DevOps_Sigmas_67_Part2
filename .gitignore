@@ -153,3 +153,5 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+playwright-report/index.html
+test-results/.last-run.json
