@@ -246,21 +246,27 @@ describe('Unit Tests for Edit Task', () => {
                 errorMsg: 'Task not found.'
             })
         });
+        const requiredFields = [
+            'name',
+            'categoryId',
+            'priorityId',
+            'statusId',
+            'month',
+            'year',
+            'hour'
+        ];
         // submitting a form with empty values
-        it('should return 400 when a required field contains null', async () => {
-            await checkNegativeCaseTest({
-                bodyValue: {
-                    name: null,
-                    categoryId: null,
-                    priorityId: null,
-                    statusId: null,
-                    month: null,
-                    year: null,
-                    hour: null,
-                },
-                errorMsg: 'Invalid value. The value cannot be null.'
+        requiredFields.forEach((field) => {
+            it(`should return 400 when ${field} is null`, async () => {
+                await checkNegativeCaseTest({
+                    bodyValue: {
+                        // use value as property name
+                        [field]: null
+                    },
+                    errorMsg: 'Invalid value. The value cannot be null.'
+                })
             })
-        });
+        })
         // task name length exceeds 100 characters
         it('should return 404 when task name exceeds 100 characters', async () => {
             await checkNegativeCaseTest({
