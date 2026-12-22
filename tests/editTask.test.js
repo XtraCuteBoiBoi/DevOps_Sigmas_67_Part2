@@ -25,7 +25,7 @@ jest.mock('fs', () => ({
 // };
 
 describe('Unit Tests for Edit Task', () => {
-    let mockData = [{
+    const mockData = [{
         id: "t01",
         name: "Test Task",
         categoryId: "1",
@@ -37,14 +37,29 @@ describe('Unit Tests for Edit Task', () => {
         hour: "14:00"
     }];
 
-    const setUpMockData = () => {
-        fs.readFile.mockResolvedValue(JSON.stringify(mockData));
+    const defaultBody = {
+        name: "Test Task",
+        categoryId: "1",
+        subjectId: null,
+        priorityId: "1",
+        statusId: "2",
+        month: "Nov",
+        year: "2026",
+        hour: "14:00",
+    };
+
+    const setUpMockData = (data = mockData) => {
+        fs.readFile.mockResolvedValue(JSON.stringify(data));
         fs.writeFile.mockResolvedValue();
     };
 
     const checkDataIsEqual = (response, value) => {
         expect(response).toEqual(value)
     };
+
+    const checkDataToBe = (response, value) => {
+        expect(response).toBe(value)
+    }
 
     // Reset mocks before each test to avoid "leaking" state between tests
     beforeEach(() => {
@@ -98,30 +113,21 @@ describe('Unit Tests for Edit Task', () => {
         });
         // update task that has 2 task exists in mockData
         it('should update the correct task when multiple tasks exist', async () => {
-            mockData = [{
-                id: "t01",
-                name: "Test Task",
-                categoryId: "1",
-                subjectId: null,
-                priorityId: "1",
-                statusId: "2",
-                month: "Nov",
-                year: "2026",
-                hour: "14:00"
-            },
-            {
-                id: "t02",
-                name: "Test2 Task",
-                categoryId: "2",
-                subjectId: "3",
-                priorityId: "1",
-                statusId: "2",
-                month: "Oct",
-                year: "2026",
-                hour: "11:00"
-            },
+            const multipleMockData = [
+                mockData[0],
+                {
+                    id: "t02",
+                    name: "Test2 Task",
+                    categoryId: "2",
+                    subjectId: "3",
+                    priorityId: "1",
+                    statusId: "2",
+                    month: "Oct",
+                    year: "2026",
+                    hour: "11:00"
+                }
             ]
-            setUpMockData()
+            setUpMockData(multipleMockData);
 
             const req = {
                 params: { id: "t01" },
@@ -137,16 +143,13 @@ describe('Unit Tests for Edit Task', () => {
                 }
             };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
             await editTask(req, res);
-
             expect(res.status).toHaveBeenCalledWith(200);
-            // Extract the response
+
             const response = res.json.mock.calls[0][0];
             const { message, task } = response;
             const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
-
-            // check current data fields is matched with updated values
+            // 1st data (to be updated)
             checkDataIsEqual(message, 'Task updated successfully!')
             checkDataIsEqual(id, 't01');
             checkDataIsEqual(name, 'Edited Task Name');
@@ -157,17 +160,29 @@ describe('Unit Tests for Edit Task', () => {
             checkDataIsEqual(month, 'Dec')
             checkDataIsEqual(year, '2026')
             checkDataIsEqual(hour, '15:00')
-        });
-        // update task that has made no changes
-        it('editTask should update the task when no changes being made', async () => {
-            setUpMockData()
 
+            // 2nd data (remains unchanged)
+            const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
+            const secondTask = savedData[1]
+            checkDataToBe(secondTask.id, 't02');
+            checkDataToBe(secondTask.name, 'Test2 Task');
+            checkDataToBe(secondTask.categoryId, '2');
+            checkDataToBe(secondTask.subjectId, '3');
+            checkDataToBe(secondTask.priorityId, '1')
+            checkDataToBe(secondTask.statusId, '2')
+            checkDataToBe(secondTask.month, 'Oct')
+            checkDataToBe(secondTask.year, '2026')
+            checkDataToBe(secondTask.hour, '11:00')
+        });
+        // update task when only selected values are changed
+        it('should successfully update a task when changing to Academic category with a subject', async () => {
+            setUpMockData()
             const req = {
                 params: { id: "t01" },
                 body: {
                     name: "Test Task",
-                    categoryId: "1",
-                    subjectId: null,
+                    categoryId: "2",
+                    subjectId: "3",
                     priorityId: "1",
                     statusId: "2",
                     month: "Nov",
@@ -176,21 +191,18 @@ describe('Unit Tests for Edit Task', () => {
                 }
             };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
             await editTask(req, res);
-
             expect(res.status).toHaveBeenCalledWith(200);
-            // Extract the response
+
             const response = res.json.mock.calls[0][0];
             const { message, task } = response;
             const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
 
-            // check current data fields is matched with updated values
             checkDataIsEqual(message, 'Task updated successfully!')
             checkDataIsEqual(id, 't01');
             checkDataIsEqual(name, 'Test Task');
-            checkDataIsEqual(categoryId, '1');
-            checkDataIsEqual(subjectId, null);
+            checkDataIsEqual(categoryId, '2');
+            checkDataIsEqual(subjectId, '3');
             checkDataIsEqual(priorityId, '1')
             checkDataIsEqual(statusId, '2')
             checkDataIsEqual(month, 'Nov')
@@ -200,7 +212,173 @@ describe('Unit Tests for Edit Task', () => {
     });
 
     describe('Negative Cases', () => {
-        it('editTask should')
+
+        const checkNegativeCaseTest = async ({
+            idValue = 't01',
+            bodyValue = {},
+            statusCode = 400,
+            errorMsg
+        }) => {
+            setUpMockData();
+
+            const req = { params: { id: idValue }, body: { ...defaultBody, ...bodyValue } };
+            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+            await editTask(req, res);
+            expect(res.status).toHaveBeenCalledWith(statusCode);
+
+            const response = res.json.mock.calls[0][0];
+            // console.log('nice', response)
+            checkDataIsEqual(response.message, errorMsg)
+        }
+
+        // invalid task id format
+        it('should return 400 when task has an invalid ID format', async () => {
+            await checkNegativeCaseTest({
+                idValue: 'jorellss',
+                errorMsg: 'Invalid task id. Please ensure you are updating a task in a correct id format.'
+            })
+        });
+        // task does not exist in task.json
+        it('should return 404 when task is not found', async () => {
+            await checkNegativeCaseTest({
+                idValue: 't200',
+                statusCode: 404,
+                errorMsg: 'Task not found.'
+            })
+        });
+        // submitting a form with empty values
+        it('should return 400 when a required field contains null', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    name: null,
+                    categoryId: null,
+                    priorityId: null,
+                    statusId: null,
+                    month: null,
+                    year: null,
+                    hour: null,
+                },
+                errorMsg: 'Invalid value. The value cannot be null.'
+            })
+        });
+        // task name length exceeds 100 characters
+        it('should return 404 when task name exceeds 100 characters', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    name: "a".repeat(200)
+                },
+                statusCode: 404,
+                errorMsg: 'Task name must be 100 characters or fewer.'
+            })
+        });
+        // 'Academic' category requires a subject
+        it('should return 400 when an academic task has no subject selected', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    categoryId: "2",
+                    subjectId: null
+                },
+                errorMsg: 'Academic category requires a subject.'
+            })
+        });
+        // empty values are submitted
+        it('should return 400 when required fields contain empty strings', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    name: "",
+                    categoryId: "",
+                    priorityId: "",
+                    statusId: "",
+                    month: "",
+                    year: "",
+                    hour: "",
+                },
+                errorMsg: 'Value(s) cannot be an empty string! Please enter a value.'
+            })
+        });
+        // selected category ID is not within the predefined value range provided
+        it('should return 400 when the category ID is outside the allowed range (1-5)', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    categoryId: "20"
+                },
+                errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
+            })
+        });
+        // selected subject ID is not within the predefined value range provided
+        it('should return 400 when the subject ID is outside the allowed range (1-8)', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    subjectId: '20'
+                },
+                errorMsg: 'Invalid subject option! Please choose the subject from the dropdown menu.'
+            })
+        })
+        // selected priority ID is not within the predefined value range provided
+        it('should return 400 when the priority ID is outside the allowed range (1-3)', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    priorityId: "20"
+                },
+                errorMsg: 'Invalid priority option! Please choose the priority from the dropdown menu.'
+            })
+        });
+        // selected status ID is not within the predefined value range provided
+        it('should return 400 when the status ID is outside the allowed range (1-3)', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    statusId: "20"
+                },
+                errorMsg: 'Invalid status option! Please choose the status from the dropdown menu.'
+            })
+        });
+        // invalid month value (letters)
+        it('should return 400 when the month is outside of the allowed range (Jan-Dec)', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    month: "Trump"
+                },
+                errorMsg: 'Invalid month value! Please select a valid month value.'
+            })
+        });
+        // not a 4-digit year number
+        it('should return 400 when the year is not exactly four digits', async () => {
+            await checkNegativeCaseTest({
+                bodyValue: {
+                    year: "99999"
+                },
+                statusCode: 400,
+                errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
+            })
+        });
     })
+
+    })
+
+    // describe('Error Handling and Exceptions Validations', () => {
+    //     it('should return 404 when the task.json file does not exist', async () => {
+    //         setUpMockData();
+    //         mockData = null;
+    //         const error = new Error('File not found');
+    //         error.code = 'ENOENT';
+    //         fs.readFile.mockRejectedValueOnce(error);
+
+    //         const req = {
+    //             params: { id: "t03" },
+    //             body: {
+
+    //             }
+    //         };
+    //         const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    //         await editTask(req, res);
+
+    //         // force to return rejected promise with error
+    //         fs.readFile.mockRejectedValueOnce(error);
+    //         expect(res.status).toHaveBeenCalledWith(404);
+
+    //         const response = res.json.mock.calls[0][0];
+    //         checkDataIsEqual(response.message, 'No task found to edit.')
+    //     });
+    // })
 
 });

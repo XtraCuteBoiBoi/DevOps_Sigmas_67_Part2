@@ -68,11 +68,7 @@ async function editTask(req, res) {
         // if the task id is not found
         if (taskIndex === -1) {
             return res.status(404).json({ message: 'Task not found.' });
-        }
-        // Reference from JorellUtil.js, validateNewTask() function
-        if (name.length > 100) {
-            return res.status(404).json({ message: 'Task name must be 100 characters or fewer.' })
-        }
+        };
 
         if (name === null ||
             categoryId === null ||
@@ -82,7 +78,12 @@ async function editTask(req, res) {
             year === null ||
             hour === null
         ) {
-            return res.status(400).json({ message: 'Invalid value. The value cannot be null. ' })
+            return res.status(400).json({ message: 'Invalid value. The value cannot be null.' })
+        };
+
+        // Reference from JorellUtil.js, validateNewTask() function
+        if (name.length > 100) {
+            return res.status(404).json({ message: 'Task name must be 100 characters or fewer.' })
         }
 
         // check if selected 'Academic' but no subject being selected
