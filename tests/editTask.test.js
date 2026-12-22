@@ -471,15 +471,15 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
         // update task when year is at 0000 (min value)
-        it('should successfully update a task when the month is at minimum four-digit year', async () => {
+        it('should successfully update a task when the year is at minimum four-digit year', async () => {
             await checkEdgeCaseTest({
                 bodyValue: {
                     year: '0000'
                 }
             })
         });
-        // update task when month is at 9999 (max value)
-        it('should successfully update a task when the month is at maximum four-digit year', async () => {
+        // update task when year is at 9999 (max value)
+        it('should successfully update a task when the year is at maximum four-digit year', async () => {
             await checkEdgeCaseTest({
                 bodyValue: {
                     year: '9999'
@@ -487,7 +487,7 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
         // update task when the task array is empty
-        it('should successfully update a task when the month is at maximum four-digit year', async () => {
+        it('should return 404 when task array is empty', async () => {
             setUpMockData([]);
 
             const req = { params: { id: 't01' }, body: { ...defaultBody } };
