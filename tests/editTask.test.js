@@ -55,9 +55,13 @@ describe('Unit Tests for Edit Task', () => {
     describe('Get Task By ID', () => {
         const getTaskByIdRequest = async ({
             idValue = "t01",
-            statusCode = 200
+            statusCode = 200,
+            data = mockData,
+            noDataExist = false
         }) => {
-            setUpMockData();
+            if (!noDataExist) {
+                setUpMockData(data);
+            }
 
             const req = { params: { id: idValue } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
@@ -67,6 +71,7 @@ describe('Unit Tests for Edit Task', () => {
             return res
         }
         describe('Positive Cases', () => {
+            // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
                 const res = await getTaskByIdRequest({})
                 const response = res.json.mock.calls[0][0];
@@ -74,7 +79,8 @@ describe('Unit Tests for Edit Task', () => {
             });
         });
         describe('Negative Cases', () => {
-            it('should return 404 if task is not found', async () => {
+            // task not found
+            it('should return 404 when task is not found', async () => {
                 const res = await getTaskByIdRequest({
                     idValue: "t03",
                     statusCode: 404
@@ -84,8 +90,53 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
 
+        describe('Edge Cases', () => {
+            const multipleMockData = [
+                {
+                    id: "t01",
+                    name: "FWEB Project Proposal",
+                    categoryId: "1",
+                    subjectId: null,
+                    priorityId: "1",
+                    statusId: "2",
+                    month: "Nov",
+                    year: "2026",
+                    hour: "14:00"
+                },
+                {
+                    id: "t02",
+                    name: "ITAD Project Part 1",
+                    categoryId: "2",
+                    subjectId: "1",
+                    priorityId: "2",
+                    statusId: "2",
+                    month: "Dec",
+                    year: "2026",
+                    hour: "11:00"
+                }]
+            // only 1 task exists in task.json
+            it('should retrieve a task when only one task exists', async () => {
+                const res = await getTaskByIdRequest({
+                    idValue: 't01',
+                })
+                const response = res.json.mock.calls[0][0];
+                checkDataIsEqual(response, mockData[0]);
+            });
+            // retrieve last/max task ID in task.json
+            it('should retrieve the last task in the task list', async () => {
+                const lastTask = multipleMockData[multipleMockData.length - 1];
+                const res = await getTaskByIdRequest({
+                    idValue: lastTask.id,
+                    data: multipleMockData
+                })
+                const response = res.json.mock.calls[0][0]
+                checkDataIsEqual(response, lastTask);
+            });
+        })
+
         describe('Error Handling and Exceptions Validations', () => {
-            it('should return empty array if task.json does not exist', async () => {
+            // return empty array if task.json file does not exist
+            it('should return an empty array when task.json does not exist', async () => {
                 const error = new Error('File not found');
                 error.code = 'ENOENT';
 
@@ -98,7 +149,17 @@ describe('Unit Tests for Edit Task', () => {
 
                 expect(res.status).toHaveBeenCalledWith(200);
                 checkDataIsEqual(res.json.mock.calls[0][0], [])
-            })
+            });
+            it('should return 400 when task.json contains invalid JSON syntax', async () => {
+                fs.readFile.mockResolvedValue('{invalid JSON');
+
+                const res = await getTaskByIdRequest({
+                    statusCode: 400,
+                    noDataExist: true
+                });
+                const response = res.json.mock.calls[0][0]
+                checkDataIsEqual(response.message, 'Invalid JSON syntax')
+            });
         })
     })
 
