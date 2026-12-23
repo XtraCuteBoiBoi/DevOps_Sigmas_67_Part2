@@ -57,9 +57,19 @@ describe('Unit Tests for Edit Task', () => {
             idValue = "t01",
             statusCode = 200,
             data = mockData,
-            noDataExist = false
+            rawData = null,
+            noDataExist = false,
+            hasResMsg = false,
+            dataChecked,
+            isRejectedValue = false
         }) => {
-            if (!noDataExist) {
+            if (rawData !== null) {
+                if (isRejectedValue) {
+                    fs.readFile.mockRejectedValue(rawData);
+                } else {
+                    fs.readFile.mockResolvedValue(rawData);
+                }
+            } else if (!noDataExist) {
                 setUpMockData(data);
             }
 
@@ -67,26 +77,26 @@ describe('Unit Tests for Edit Task', () => {
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await getTaskById(req, res)
+
+            const response = res.json.mock.calls[0][0]
             expect(res.status).toHaveBeenCalledWith(statusCode);
-            return res
+            expect(hasResMsg ? response.message : response).toEqual(dataChecked)
         }
         describe('Positive Cases', () => {
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
-                const res = await getTaskByIdRequest({})
-                const response = res.json.mock.calls[0][0];
-                expect(response).toEqual(mockData.find(task => String(task.id) === "t01"));
+                await getTaskByIdRequest({ dataChecked: mockData.find(task => String(task.id) === "t01") })
             });
         });
         describe('Negative Cases', () => {
             // task not found
             it('should return 404 when task is not found', async () => {
-                const res = await getTaskByIdRequest({
+                await getTaskByIdRequest({
                     idValue: "t03",
-                    statusCode: 404
+                    statusCode: 404,
+                    hasResMsg: true,
+                    dataChecked: 'Task not found.'
                 })
-                const response = res.json.mock.calls[0][0];
-                checkDataIsEqual(response.message, 'Task not found.')
             })
         });
 
@@ -116,21 +126,16 @@ describe('Unit Tests for Edit Task', () => {
                 }]
             // only 1 task exists in task.json
             it('should retrieve a task when only one task exists', async () => {
-                const res = await getTaskByIdRequest({
-                    idValue: 't01',
-                })
-                const response = res.json.mock.calls[0][0];
-                checkDataIsEqual(response, mockData[0]);
+                await getTaskByIdRequest({ idValue: 't01', dataChecked: mockData[0] })
             });
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = multipleMockData[multipleMockData.length - 1];
-                const res = await getTaskByIdRequest({
+                await getTaskByIdRequest({
                     idValue: lastTask.id,
-                    data: multipleMockData
+                    data: multipleMockData,
+                    dataChecked: lastTask
                 })
-                const response = res.json.mock.calls[0][0]
-                checkDataIsEqual(response, lastTask);
             });
         })
 
@@ -140,25 +145,48 @@ describe('Unit Tests for Edit Task', () => {
                 const error = new Error('File not found');
                 error.code = 'ENOENT';
 
-                fs.readFile.mockRejectedValue(error);
-
-                const req = { params: { id: "t01" } };
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
-                await getTaskById(req, res);
-
-                expect(res.status).toHaveBeenCalledWith(200);
-                checkDataIsEqual(res.json.mock.calls[0][0], [])
+                await getTaskByIdRequest({
+                    rawData: error,
+                    isRejectedValue: true,
+                    dataChecked: []
+                })
             });
+            // invalid JSON syntax (missing curly braces)
             it('should return 400 when task.json contains invalid JSON syntax', async () => {
-                fs.readFile.mockResolvedValue('{invalid JSON');
-
-                const res = await getTaskByIdRequest({
+                await getTaskByIdRequest({
+                    rawData: '{invalid JSON',
                     statusCode: 400,
-                    noDataExist: true
+                    hasResMsg: true,
+                    dataChecked: 'Invalid JSON syntax'
                 });
-                const response = res.json.mock.calls[0][0]
-                checkDataIsEqual(response.message, 'Invalid JSON syntax')
+            });
+            // incomplete structure
+            it('should return 500 when task.json contains an invalid JSON structure', async () => {
+                await getTaskByIdRequest({
+                    rawData: '{}',
+                    statusCode: 500,
+                    noDataExist: true,
+                    hasResMsg: true,
+                    dataChecked: 'Invalid JSON structure'
+                });
+            });
+            // content is empty but task.json exists
+            it('should return 500 when task.json is empty', async () => {
+                await getTaskByIdRequest({
+                    statusCode: 500,
+                    rawData: '',
+                    hasResMsg: true,
+                    dataChecked: 'Empty JSON file'
+                })
+            });
+            // data contain missing fields
+            it('should return 500 when task data contains missing fields', async () => {
+                await getTaskByIdRequest({
+                    statusCode: 500,
+                    rawData: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
+                    hasResMsg: true,
+                    dataChecked: 'Missing data field(s) of a task!'
+                })
             });
         })
     })

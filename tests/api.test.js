@@ -24,6 +24,10 @@ const checkDataIsEqual = ({ data, dataChecked }) => {
     expect(data).toEqual(dataChecked)
 }
 
+const checkDataToBe = ({ data, dataChecked }) => {
+    expect(data).toBe(dataChecked)
+}
+
 describe('API Tests for Edit Task', () => {
     const taskId = 't01';
     const apiUrl = `/tasks/${taskId}`
@@ -46,28 +50,37 @@ describe('API Tests for Edit Task', () => {
     });
 
     describe('/GET /tasks/:id Task By ID', () => {
+        const getTaskByIdAPI = async ({
+            fileAction = '',
+            fileActionResult = '',
+            url = apiUrl,
+            checkStatusCode = 200,
+            dataChecked,
+            hasResBody = true
+        }) => {
+            if (fileAction === 'rename') {
+                await fs.rename(TASK_FILE, fileActionResult);
+            } else if (fileAction === 'overwrite') {
+                await fs.writeFile(TASK_FILE, fileActionResult);
+            }
+            const res = await request(app).get(url)
+            expect(res.status).toBe(checkStatusCode)
+            expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
+        };
         // successfully retrieve task by ID
         describe('Positive Cases', () => {
             it('should retrieve task by ID', async () => {
-                const res = await request(app).get(apiUrl);
-
-                expect(res.status).toBe(200);
-                checkDataIsEqual({
-                    data: res.body,
-                    dataChecked: originalTasks[0]
-                })
+                await getTaskByIdAPI({ dataChecked: originalTasks[0] })
             });
         })
         // task does not exist
         describe('Negative Cases', () => {
             it('should return 404 when task is not found', async () => {
-                const wrongTaskId = 't200'
-                const res = await request(app).get(`/tasks/:${wrongTaskId}`);
-
-                expect(res.status).toBe(404);
-                checkDataIsEqual({
-                    data: res.body.message,
-                    dataChecked: 'Task not found.'
+                await getTaskByIdAPI({
+                    url: `/tasks/t200`,
+                    checkStatusCode: 404,
+                    dataChecked: 'Task not found.',
+                    hasResBody: false
                 })
             });
         })
@@ -75,78 +88,71 @@ describe('API Tests for Edit Task', () => {
         describe('Edge Cases', () => {
             // if there is only 1 task existed in task.json
             it('should retrieve a task when only one task exists', async () => {
-                const res = await request(app).get(apiUrl);
-
-                expect(res.status).toBe(200);
-                checkDataIsEqual({
-                    data: res.body,
-                    dataChecked: originalTasks[0]
-                });
+                await getTaskByIdAPI({ dataChecked: originalTasks[0] })
             });
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = originalTasks[originalTasks.length - 1];
-
-                const res = await request(app).get(`/tasks/${lastTask.id}`);
-
-                expect(res.status).toBe(200);
-                checkDataIsEqual({
-                    data: res.body,
+                await getTaskByIdAPI({
+                    url: `/tasks/${lastTask.id}`,
                     dataChecked: lastTask
-                });
+                })
             });
         });
 
         describe('Error Handling and Exceptions Validations', () => {
+            // return empty array if task.json file does not exist
             it('should return an empty array when task.json does not exist', async () => {
-                await fs.rename(TASK_FILE, `${TASK_FILE}.backup`);
-
-                try {
-                    const res = await request(app).get('/tasks/t01');
-
-                    expect(res.status).toBe(200);
-                    expect(res.body).toEqual([]);
-                } finally {
-                    await fs.rename(`${TASK_FILE}.backup`, TASK_FILE);
-                }
+                await getTaskByIdAPI({
+                    fileAction: 'rename',
+                    fileActionResult: `${TASK_FILE}.backup`,
+                    dataChecked: []
+                })
+                // restore task.json.backup to task.json
+                await fs.rename(`${TASK_FILE}.backup`, TASK_FILE);
             });
+            // invalid JSON syntax (missing curly braces)
             it('should return 400 when task.json contains invalid JSON syntax', async () => {
-                await fs.writeFile(TASK_FILE, '{invalid JSON');
-
-                const res = await request(app).get('/tasks/t01');
-
-                expect(res.status).toBe(400);
-                expect(res.body.message).toBe('Invalid JSON syntax');
+                await getTaskByIdAPI({
+                    fileAction: 'overwrite',
+                    fileActionResult: '{invalid JSON',
+                    checkStatusCode: 400,
+                    hasResBody: false,
+                    dataChecked: 'Invalid JSON syntax'
+                })
             });
+            // incomplete structure
             it('should return 500 when task.json contains an invalid JSON structure', async () => {
-                await fs.writeFile(TASK_FILE, JSON.stringify({
-                    id: 't01',
-                    name: 'Test Task'
-                }));
-
-                const res = await request(app).get('/tasks/t01');
-
-                expect(res.status).toBe(500);
-                expect(res.body.message).toBe('Invalid JSON structure');
+                await getTaskByIdAPI({
+                    fileAction: 'overwrite',
+                    fileActionResult: JSON.stringify({
+                        id: 't01',
+                        name: 'Test Task'
+                    }),
+                    checkStatusCode: 500,
+                    hasResBody: false,
+                    dataChecked: 'Invalid JSON structure'
+                })
             });
+            // content is empty but task.json exists
             it('should return 500 when task.json is empty', async () => {
-                await fs.writeFile(TASK_FILE, '');
-
-                const res = await request(app).get('/tasks/t01');
-
-                expect(res.status).toBe(500);
-                expect(res.body.message).toBe('Empty JSON file');
+                await getTaskByIdAPI({
+                    fileAction: 'overwrite',
+                    fileActionResult: '',
+                    checkStatusCode: 500,
+                    hasResBody: false,
+                    dataChecked: 'Empty JSON file'
+                })
             });
+            // data contain missing fields
             it('should return 500 when task data contains missing fields', async () => {
-                await fs.writeFile(
-                    TASK_FILE,
-                    JSON.stringify([{ id: 't01', name: 'Test Task' }])
-                );
-
-                const res = await request(app).get('/tasks/t01');
-
-                expect(res.status).toBe(500);
-                expect(res.body.message).toBe('Missing data field(s) of a task!');
+                await getTaskByIdAPI({
+                    fileAction: 'overwrite',
+                    fileActionResult: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
+                    checkStatusCode: 500,
+                    hasResBody: false,
+                    dataChecked: 'Missing data field(s) of a task!'
+                })
             });
         })
 
