@@ -145,7 +145,7 @@ describe('Unit Tests for Edit Task', () => {
                     dataChecked: 'Invalid JSON syntax'
                 });
             });
-            // incomplete structure
+            // incomplete structure (missing [] in front)
             it('should return 500 when task.json contains an invalid JSON structure', async () => {
                 await getTaskByIdRequest({
                     rawData: '{}',
@@ -231,7 +231,7 @@ describe('Unit Tests for Edit Task', () => {
                     dataChecked: updatedTask
                 });
             });
-            // update task that have 2 tasks exist in mockData
+            // update task that when multiple tasks exist in task.json
             it('should update the correct task when multiple tasks exist', async () => {
                 const multipleMockData = [
                     mockData[0],
