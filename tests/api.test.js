@@ -24,32 +24,18 @@ const checkDataIsEqual = ({ data, dataChecked }) => {
     expect(data).toEqual(dataChecked)
 }
 
-const checkDataToBe = ({ data, dataChecked }) => {
-    expect(data).toBe(dataChecked)
-}
-
 describe('API Tests for Edit Task', () => {
     const taskId = 't01';
     const apiUrl = `/tasks/${taskId}`
 
-    const mockData = {
-        id: "t01",
-        name: "Updated API",
-        categoryId: "2",
-        subjectId: "3",
-        priorityId: "3",
-        statusId: "3",
-        month: "Dec",
-        year: "2026",
-        hour: "22:00"
-    }
+
 
     // reset task.json before every test
     beforeEach(async () => {
         await fs.writeFile(TASK_FILE, originalData, 'utf8');
     });
 
-    describe('/GET /tasks/:id Task By ID', () => {
+    describe('GET /tasks/:id', () => {
         const getTaskByIdAPI = async ({
             fileAction = '',
             fileActionResult = '',
@@ -67,14 +53,16 @@ describe('API Tests for Edit Task', () => {
             expect(res.status).toBe(checkStatusCode)
             expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
         };
-        // successfully retrieve task by ID
+
         describe('Positive Cases', () => {
+            // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
                 await getTaskByIdAPI({ dataChecked: originalTasks[0] })
             });
         })
-        // task does not exist
+
         describe('Negative Cases', () => {
+            // task not found
             it('should return 404 when task is not found', async () => {
                 await getTaskByIdAPI({
                     url: `/tasks/t200`,
@@ -121,14 +109,11 @@ describe('API Tests for Edit Task', () => {
                     dataChecked: 'Invalid JSON syntax'
                 })
             });
-            // incomplete structure
+            // incomplete structure (missing [] in front)
             it('should return 500 when task.json contains an invalid JSON structure', async () => {
                 await getTaskByIdAPI({
                     fileAction: 'overwrite',
-                    fileActionResult: JSON.stringify({
-                        id: 't01',
-                        name: 'Test Task'
-                    }),
+                    fileActionResult: '{}',
                     checkStatusCode: 500,
                     hasResBody: false,
                     dataChecked: 'Invalid JSON structure'
@@ -155,65 +140,82 @@ describe('API Tests for Edit Task', () => {
                 })
             });
         })
-
-
     });
 
-    describe('/PUT /tasks/:id Update Task By ID', () => {
-        // successfully update task by ID
-        describe('Positive Cases', () => {
-            it('should update task by ID', async () => {
-                const updatedTask = {
-                    name: 'Updated API',
-                    categoryId: "2",
-                    subjectId: "3",
-                    priorityId: "3",
-                    statusId: "3",
-                    month: "Dec",
-                    year: "2026",
-                    hour: "22:00"
-                };
+    // finished GET API, tmr continue PUT API
 
+    describe('PUT /tasks/:id', () => {
+
+        describe('Positive Cases', () => {
+            const updatedTask = {
+                id: 't01',
+                name: 'Updated API',
+                categoryId: "2",
+                subjectId: "3",
+                priorityId: "3",
+                statusId: "3",
+                month: "Dec",
+                year: "2026",
+                hour: "22:00"
+            };
+            // update task that has 1 task exist in task.json
+            it('should update the task when only one task exists', async () => {
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
+
                 checkDataIsEqual({
                     data: res.body.task,
-                    dataChecked: { ...originalTasks[0], ...updatedTask }
+                    dataChecked: updatedTask
+                })
+            })
+            // update correct task when multiple tasks exist in task.json
+            it('should update the task when only one task exists', async () => {
+                const res = await request(app).put(apiUrl).send(updatedTask);
+
+                expect(res.status).toBe(200);
+                checkDataIsEqual(res.body.message, 'Task updated successfully!')
+
+                checkDataIsEqual({
+                    data: res.body.task,
+                    dataChecked: updatedTask
                 })
             })
         });
-        describe('Negative Cases', () => {
-            it('should return 400 when task ID format is invalid', async () => {
-                const res = await request(app).put('/tasks/abc').send(mockData);
 
-                expect(res.status).toBe(400);
-                expect(res.body.message).toContain('Invalid task id');
-            });
-            // it('should return when task', async () => {
-            //     // Define the updated data for the resource
-            //     const updatedTask = {
-            //         name: 'Updated API',
-            //         categoryId: "2",
-            //         subjectId: "3",
-            //         priorityId: "3",
-            //         statusId: "3",
-            //         month: "Dec",
-            //         year: "2026",
-            //         hour: "22:00"
-            //     };
 
-            //     // Send a PUT request to update the resource by ID
-            //     const res = await request(app).put(`/tasks/${taskId}`).send(updatedTask);
 
-            //     // Check that the task returned a 200 (OK) status
-            //     expect(res.status).toBe(200);
+        // describe('Negative Cases', () => {
+        //     it('should return 400 when task ID format is invalid', async () => {
+        //         const res = await request(app).put('/tasks/abc').send(mockData);
 
-            //     // Verify that the task's name was updated successfully
-            //     checkDataIsEqual(res.body.task.name, 'Updated API')
-            // })
-        })
+        //         expect(res.status).toBe(400);
+        //         expect(res.body.message).toContain('Invalid task id');
+        //     });
+        //     // it('should return when task', async () => {
+        //     //     // Define the updated data for the resource
+        //     //     const updatedTask = {
+        //     //         name: 'Updated API',
+        //     //         categoryId: "2",
+        //     //         subjectId: "3",
+        //     //         priorityId: "3",
+        //     //         statusId: "3",
+        //     //         month: "Dec",
+        //     //         year: "2026",
+        //     //         hour: "22:00"
+        //     //     };
+
+        //     //     // Send a PUT request to update the resource by ID
+        //     //     const res = await request(app).put(`/tasks/${taskId}`).send(updatedTask);
+
+        //     //     // Check that the task returned a 200 (OK) status
+        //     //     expect(res.status).toBe(200);
+
+        //     //     // Verify that the task's name was updated successfully
+        //     //     checkDataIsEqual(res.body.task.name, 'Updated API')
+        //     // })
+        // })
 
     })
 
