@@ -23,17 +23,6 @@ describe('Unit Tests for Edit Task', () => {
         hour: "14:00"
     }];
 
-    const defaultBody = {
-        name: "Test Task",
-        categoryId: "1",
-        subjectId: null,
-        priorityId: "1",
-        statusId: "2",
-        month: "Nov",
-        year: "2026",
-        hour: "14:00",
-    };
-
     const setUpMockData = (data = mockData) => {
         fs.readFile.mockResolvedValue(JSON.stringify(data));
         fs.writeFile.mockResolvedValue();
@@ -192,49 +181,58 @@ describe('Unit Tests for Edit Task', () => {
     })
 
     describe('Update Task By ID', () => {
-        // Positive cases
+        const checkUpdateTaskTest = async ({
+            data = mockData,
+            idValue = 't01',
+            bodyValue = {},
+            statusCode = 200,
+            msgChecked = null,
+            dataChecked,
+            hasDataMsg = false,
+            hasData = true,
+            savedDataChecked = false,
+        }) => {
+            setUpMockData(data);
+
+            const req = { params: { id: idValue }, body: { ...defaultBody, ...bodyValue } };
+            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+            await editTask(req, res);
+            expect(res.status).toHaveBeenCalledWith(statusCode);
+
+            const response = res.json.mock.calls[0][0]
+
+            if (hasDataMsg) {
+                checkDataIsEqual(response.message, msgChecked ?? 'Task updated successfully!')
+            }
+            if (hasData) {
+                checkDataIsEqual(response.task, dataChecked)
+            }
+            if (savedDataChecked) {
+                const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
+                checkDataIsEqual(savedData, savedDataChecked);
+            }
+        }
+
         describe('Positive Cases', () => {
-            const createReq = (idValue, bodyValue) => ({
-                params: { id: idValue },
-                body: bodyValue
-            });
-
-            // update task that has 1 task exists in mockData
+            const updatedTask = {
+                id: 't01',
+                name: 'Edited Task Name',
+                categoryId: "3",
+                subjectId: null,
+                priorityId: "2",
+                statusId: "3",
+                month: "Dec",
+                year: "2026",
+                hour: "15:00"
+            }
+            // update task that has 1 task exists in task.json
             it('should update the task when only one task exists', async () => {
-                setUpMockData()
-
-                const req = createReq('t01', {
-                    name: 'Edited Task Name',
-                    categoryId: "3",
-                    subjectId: null,
-                    priorityId: "2",
-                    statusId: "3",
-                    month: "Dec",
-                    year: "2026",
-                    hour: "15:00"
+                await checkUpdateTaskTest({
+                    bodyValue: updatedTask,
+                    hasDataMsg: true,
+                    dataChecked: updatedTask
                 })
-
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
-                await editTask(req, res);
-
-                expect(res.status).toHaveBeenCalledWith(200);
-                // Extract the response
-                const response = res.json.mock.calls[0][0];
-                const { message, task } = response;
-                const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
-
-                // check current data fields is matched with updated values
-                checkDataIsEqual(message, 'Task updated successfully!')
-                checkDataIsEqual(id, 't01');
-                checkDataIsEqual(name, 'Edited Task Name');
-                checkDataIsEqual(categoryId, '3');
-                checkDataIsEqual(subjectId, null);
-                checkDataIsEqual(priorityId, '2')
-                checkDataIsEqual(statusId, '3')
-                checkDataIsEqual(month, 'Dec')
-                checkDataIsEqual(year, '2026')
-                checkDataIsEqual(hour, '15:00')
             });
             // update task that has 2 task exists in mockData
             it('should update the correct task when multiple tasks exist', async () => {
@@ -251,88 +249,67 @@ describe('Unit Tests for Edit Task', () => {
                         year: "2026",
                         hour: "11:00"
                     }
-                ]
-                setUpMockData(multipleMockData);
+                ];
+                const expectedSavedData = [updatedTask, multipleMockData[1]]
 
-                const req = {
-                    params: { id: "t01" },
-                    body: {
-                        name: 'Edited Task Name',
-                        categoryId: "3",
-                        subjectId: null,
-                        priorityId: "2",
-                        statusId: "3",
-                        month: "Dec",
-                        year: "2026",
-                        hour: "15:00"
-                    }
-                };
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-                await editTask(req, res);
-                expect(res.status).toHaveBeenCalledWith(200);
-
-                const response = res.json.mock.calls[0][0];
-                const { message, task } = response;
-                const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
-                // 1st data (to be updated)
-                checkDataIsEqual(message, 'Task updated successfully!')
-                checkDataIsEqual(id, 't01');
-                checkDataIsEqual(name, 'Edited Task Name');
-                checkDataIsEqual(categoryId, '3');
-                checkDataIsEqual(subjectId, null);
-                checkDataIsEqual(priorityId, '2')
-                checkDataIsEqual(statusId, '3')
-                checkDataIsEqual(month, 'Dec')
-                checkDataIsEqual(year, '2026')
-                checkDataIsEqual(hour, '15:00')
-
-                // 2nd data (remains unchanged)
-                const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
-                const secondTask = savedData[1]
-                checkDataToBe(secondTask.id, 't02');
-                checkDataToBe(secondTask.name, 'Test2 Task');
-                checkDataToBe(secondTask.categoryId, '2');
-                checkDataToBe(secondTask.subjectId, '3');
-                checkDataToBe(secondTask.priorityId, '1')
-                checkDataToBe(secondTask.statusId, '2')
-                checkDataToBe(secondTask.month, 'Oct')
-                checkDataToBe(secondTask.year, '2026')
-                checkDataToBe(secondTask.hour, '11:00')
+                await checkUpdateTaskTest({
+                    bodyValue: updatedTask,
+                    hasDataMsg: true,
+                    dataChecked: updatedTask,
+                    data: multipleMockData,
+                    savedDataChecked: expectedSavedData
+                })
             });
             // update task when only selected values are changed
             it('should successfully update a task when changing to Academic category with a subject', async () => {
-                setUpMockData()
-                const req = {
-                    params: { id: "t01" },
-                    body: {
-                        name: "Test Task",
+                const updatedCategoryTask = {
+                    ...defaultBody,
+                    categoryId: "2",
+                    subjectId: "3"
+                }
+                console.log('updatecategory;', updatedCategoryTask)
+                await checkUpdateTaskTest({
+                    bodyValue: {
                         categoryId: "2",
-                        subjectId: "3",
-                        priorityId: "1",
-                        statusId: "2",
-                        month: "Nov",
-                        year: "2026",
-                        hour: "14:00"
-                    }
-                };
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-                await editTask(req, res);
-                expect(res.status).toHaveBeenCalledWith(200);
+                        subjectId: "3"
+                    },
+                    hasDataMsg: true,
+                    hasData: true,
+                    dataChecked: updatedCategoryTask
+                })
 
-                const response = res.json.mock.calls[0][0];
-                const { message, task } = response;
-                const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
+                // setUpMockData()
+                // const req = {
+                //     params: { id: "t01" },
+                //     body: {
+                //         name: "Test Task",
+                //         categoryId: "2",
+                //         subjectId: "3",
+                //         priorityId: "1",
+                //         statusId: "2",
+                //         month: "Nov",
+                //         year: "2026",
+                //         hour: "14:00"
+                //     }
+                // };
+                // const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+                // await editTask(req, res);
+                // expect(res.status).toHaveBeenCalledWith(200);
 
-                checkDataIsEqual(message, 'Task updated successfully!')
-                checkDataIsEqual(id, 't01');
-                checkDataIsEqual(name, 'Test Task');
-                checkDataIsEqual(categoryId, '2');
-                checkDataIsEqual(subjectId, '3');
-                checkDataIsEqual(priorityId, '1')
-                checkDataIsEqual(statusId, '2')
-                checkDataIsEqual(month, 'Nov')
-                checkDataIsEqual(year, '2026')
-                checkDataIsEqual(hour, '14:00')
+                // const response = res.json.mock.calls[0][0];
+                // const { message, task } = response;
+                // const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
+
+                // checkDataIsEqual(message, 'Task updated successfully!')
+                // checkDataIsEqual(id, 't01');
+                // checkDataIsEqual(name, 'Test Task');
+                // checkDataIsEqual(categoryId, '2');
+                // checkDataIsEqual(subjectId, '3');
+                // checkDataIsEqual(priorityId, '1')
+                // checkDataIsEqual(statusId, '2')
+                // checkDataIsEqual(month, 'Nov')
+                // checkDataIsEqual(year, '2026')
+                // checkDataIsEqual(hour, '14:00')
             });
         });
 
