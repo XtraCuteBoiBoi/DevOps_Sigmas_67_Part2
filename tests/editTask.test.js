@@ -32,10 +32,6 @@ describe('Unit Tests for Edit Task', () => {
         expect(response).toEqual(value)
     };
 
-    const checkDataToBe = (response, value) => {
-        expect(response).toBe(value)
-    }
-
     // Reset mocks before each test to avoid "leaking" state between tests
     beforeEach(() => {
         jest.resetAllMocks();
@@ -178,41 +174,42 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
         })
-    })
+    });
+
+    const checkUpdateTaskTestCase = async ({
+        data = mockData,
+        idValue = 't01',
+        bodyValue = {},
+        statusCode = 200,
+        msgChecked = null,
+        dataChecked = '',
+        hasDataMsg = false,
+        hasData = true,
+        savedDataChecked = false,
+    }) => {
+        setUpMockData(data);
+
+        const req = { params: { id: idValue }, body: { ...mockData[0], ...bodyValue } };
+        const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+        await editTask(req, res);
+        expect(res.status).toHaveBeenCalledWith(statusCode);
+
+        const response = res.json.mock.calls[0][0]
+
+        if (hasDataMsg) {
+            checkDataIsEqual(response.message, msgChecked ?? 'Task updated successfully!')
+        }
+        if (hasData) {
+            checkDataIsEqual(response.task, dataChecked)
+        }
+        if (savedDataChecked) {
+            const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
+            checkDataIsEqual(savedData, savedDataChecked);
+        }
+    }
 
     describe('Update Task By ID', () => {
-        const checkUpdateTaskTest = async ({
-            data = mockData,
-            idValue = 't01',
-            bodyValue = {},
-            statusCode = 200,
-            msgChecked = null,
-            dataChecked,
-            hasDataMsg = false,
-            hasData = true,
-            savedDataChecked = false,
-        }) => {
-            setUpMockData(data);
-
-            const req = { params: { id: idValue }, body: { ...defaultBody, ...bodyValue } };
-            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
-            await editTask(req, res);
-            expect(res.status).toHaveBeenCalledWith(statusCode);
-
-            const response = res.json.mock.calls[0][0]
-
-            if (hasDataMsg) {
-                checkDataIsEqual(response.message, msgChecked ?? 'Task updated successfully!')
-            }
-            if (hasData) {
-                checkDataIsEqual(response.task, dataChecked)
-            }
-            if (savedDataChecked) {
-                const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
-                checkDataIsEqual(savedData, savedDataChecked);
-            }
-        }
 
         describe('Positive Cases', () => {
             const updatedTask = {
@@ -226,15 +223,15 @@ describe('Unit Tests for Edit Task', () => {
                 year: "2026",
                 hour: "15:00"
             }
-            // update task that has 1 task exists in task.json
+            // update task that has 1 task exist in task.json
             it('should update the task when only one task exists', async () => {
-                await checkUpdateTaskTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: updatedTask,
                     hasDataMsg: true,
                     dataChecked: updatedTask
-                })
+                });
             });
-            // update task that has 2 task exists in mockData
+            // update task that have 2 tasks exist in mockData
             it('should update the correct task when multiple tasks exist', async () => {
                 const multipleMockData = [
                     mockData[0],
@@ -252,23 +249,22 @@ describe('Unit Tests for Edit Task', () => {
                 ];
                 const expectedSavedData = [updatedTask, multipleMockData[1]]
 
-                await checkUpdateTaskTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: updatedTask,
                     hasDataMsg: true,
                     dataChecked: updatedTask,
                     data: multipleMockData,
                     savedDataChecked: expectedSavedData
-                })
+                });
             });
             // update task when only selected values are changed
             it('should successfully update a task when changing to Academic category with a subject', async () => {
                 const updatedCategoryTask = {
-                    ...defaultBody,
+                    ...mockData[0],
                     categoryId: "2",
                     subjectId: "3"
                 }
-                console.log('updatecategory;', updatedCategoryTask)
-                await checkUpdateTaskTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: {
                         categoryId: "2",
                         subjectId: "3"
@@ -276,77 +272,30 @@ describe('Unit Tests for Edit Task', () => {
                     hasDataMsg: true,
                     hasData: true,
                     dataChecked: updatedCategoryTask
-                })
-
-                // setUpMockData()
-                // const req = {
-                //     params: { id: "t01" },
-                //     body: {
-                //         name: "Test Task",
-                //         categoryId: "2",
-                //         subjectId: "3",
-                //         priorityId: "1",
-                //         statusId: "2",
-                //         month: "Nov",
-                //         year: "2026",
-                //         hour: "14:00"
-                //     }
-                // };
-                // const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-                // await editTask(req, res);
-                // expect(res.status).toHaveBeenCalledWith(200);
-
-                // const response = res.json.mock.calls[0][0];
-                // const { message, task } = response;
-                // const { id, name, categoryId, subjectId, priorityId, statusId, month, year, hour } = task;
-
-                // checkDataIsEqual(message, 'Task updated successfully!')
-                // checkDataIsEqual(id, 't01');
-                // checkDataIsEqual(name, 'Test Task');
-                // checkDataIsEqual(categoryId, '2');
-                // checkDataIsEqual(subjectId, '3');
-                // checkDataIsEqual(priorityId, '1')
-                // checkDataIsEqual(statusId, '2')
-                // checkDataIsEqual(month, 'Nov')
-                // checkDataIsEqual(year, '2026')
-                // checkDataIsEqual(hour, '14:00')
+                });
             });
         });
 
         describe('Negative Cases', () => {
-
-            const checkNegativeCaseTest = async ({
-                idValue = 't01',
-                bodyValue = {},
-                statusCode = 400,
-                errorMsg
-            }) => {
-                setUpMockData();
-
-                const req = { params: { id: idValue }, body: { ...defaultBody, ...bodyValue } };
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-                await editTask(req, res);
-                expect(res.status).toHaveBeenCalledWith(statusCode);
-
-                const response = res.json.mock.calls[0][0];
-                // console.log('nice', response)
-                checkDataIsEqual(response.message, errorMsg)
-            }
-
             // invalid task id format
             it('should return 400 when task has an invalid ID format', async () => {
-                await checkNegativeCaseTest({
+                await checkUpdateTaskTestCase({
                     idValue: 'jorellss',
-                    errorMsg: 'Invalid task id. Please ensure you are updating a task in a correct id format.'
-                })
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.',
+                    statusCode: 400
+                });
             });
             // task does not exist in task.json
             it('should return 404 when task is not found', async () => {
-                await checkNegativeCaseTest({
+                await checkUpdateTaskTestCase({
                     idValue: 't200',
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Task not found.',
                     statusCode: 404,
-                    errorMsg: 'Task not found.'
-                })
+                });
             });
             const requiredFields = [
                 'name',
@@ -360,38 +309,46 @@ describe('Unit Tests for Edit Task', () => {
             // submitting a form with empty values
             requiredFields.forEach((field) => {
                 it(`should return 400 when ${field} is null`, async () => {
-                    await checkNegativeCaseTest({
+                    await checkUpdateTaskTestCase({
                         bodyValue: {
                             // use value as property name
                             [field]: null
                         },
-                        errorMsg: 'Invalid value. The value cannot be null.'
-                    })
-                })
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid value. The value cannot be null.',
+                        statusCode: 400
+                    });
+                });
             })
             // task name length exceeds 100 characters
             it('should return 404 when task name exceeds 100 characters', async () => {
-                await checkNegativeCaseTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: {
                         name: "a".repeat(200)
                     },
-                    statusCode: 404,
-                    errorMsg: 'Task name must be 100 characters or fewer.'
-                })
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Task name must be 100 characters or fewer.',
+                    statusCode: 404
+                });
             });
             // 'Academic' category requires a subject
             it('should return 400 when an academic task has no subject selected', async () => {
-                await checkNegativeCaseTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: {
                         categoryId: "2",
                         subjectId: null
                     },
-                    errorMsg: 'Academic category requires a subject.'
-                })
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Academic category requires a subject.',
+                    statusCode: 400
+                });
             });
             // empty values are submitted
             it('should return 400 when required fields contain empty strings', async () => {
-                await checkNegativeCaseTest({
+                await checkUpdateTaskTestCase({
                     bodyValue: {
                         name: "",
                         categoryId: "",
@@ -401,64 +358,71 @@ describe('Unit Tests for Edit Task', () => {
                         year: "",
                         hour: "",
                     },
-                    errorMsg: 'Value(s) cannot be an empty string! Please enter a value.'
-                })
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
+                    statusCode: 400
+                });
             });
-            // selected category ID is not within the predefined value range provided
-            it('should return 400 when the category ID is outside the allowed range (1-5)', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        categoryId: "20"
-                    },
+            const invalidDropdownCases = [
+                {
+                    field: 'categoryId',
+                    value: '20',
+                    description: 'category ID',
+                    range: '1-5',
                     errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
-                })
-            });
-            // selected subject ID is not within the predefined value range provided
-            it('should return 400 when the subject ID is outside the allowed range (1-8)', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        subjectId: '20'
-                    },
+                },
+                {
+                    field: 'subjectId',
+                    value: '20',
+                    description: 'subject ID',
+                    range: '1-8',
                     errorMsg: 'Invalid subject option! Please choose the subject from the dropdown menu.'
-                })
-            })
-            // selected priority ID is not within the predefined value range provided
-            it('should return 400 when the priority ID is outside the allowed range (1-3)', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        priorityId: "20"
-                    },
+                },
+                {
+                    field: 'priorityId',
+                    value: '20',
+                    description: 'priority ID',
+                    range: '1-3',
                     errorMsg: 'Invalid priority option! Please choose the priority from the dropdown menu.'
-                })
-            });
-            // selected status ID is not within the predefined value range provided
-            it('should return 400 when the status ID is outside the allowed range (1-3)', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        statusId: "20"
-                    },
+                },
+                {
+                    field: 'statusId',
+                    value: '20',
+                    description: 'status ID',
+                    range: '1-3',
                     errorMsg: 'Invalid status option! Please choose the status from the dropdown menu.'
-                })
-            });
-            // invalid month value (letters)
-            it('should return 400 when the month is outside of the allowed range (Jan-Dec)', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        month: "Trump"
-                    },
+                },
+                {
+                    field: 'month',
+                    value: 'Trump',
+                    description: 'month',
+                    range: 'Jan-Dec',
                     errorMsg: 'Invalid month value! Please select a valid month value.'
-                })
-            });
-            // not a 4-digit year number
-            it('should return 400 when the year is not exactly four digits', async () => {
-                await checkNegativeCaseTest({
-                    bodyValue: {
-                        year: "99999"
-                    },
-                    statusCode: 400,
+                },
+                {
+                    field: 'year',
+                    value: '99999',
+                    description: 'year',
+                    range: 'exactly four digits',
                     errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
-                })
-            });
+                }
+            ];
+            // category ID, subject ID, priority ID, status ID, invalid month value, not a 4-digit year number
+            // selected value is not within the predefined value range provided
+            invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
+                it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: {
+                            [field]: value
+                        },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: errorMsg,
+                        statusCode: 400
+                    })
+                });
+            })
         })
 
         describe('Edge Cases', () => {
@@ -470,7 +434,7 @@ describe('Unit Tests for Edit Task', () => {
             }) => {
                 setUpMockData()
 
-                const bodyContent = { ...defaultBody, ...bodyValue }
+                const bodyContent = { ...mockData[0], ...bodyValue }
 
                 const req = { params: { id: idValue }, body: bodyContent };
                 const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
@@ -592,7 +556,7 @@ describe('Unit Tests for Edit Task', () => {
             it('should return 404 when task array is empty', async () => {
                 setUpMockData([]);
 
-                const req = { params: { id: 't01' }, body: { ...defaultBody } };
+                const req = { params: { id: 't01' }, body: { ...mockData[0] } };
                 const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
                 await editTask(req, res);
 
@@ -614,7 +578,7 @@ describe('Unit Tests for Edit Task', () => {
                     fs.readFile.mockResolvedValue(errorValue);
                 }
 
-                const req = { params: { id: 't01' }, body: defaultBody };
+                const req = { params: { id: 't01' }, body: mockData[0] };
                 const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
                 await editTask(req, res);
