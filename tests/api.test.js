@@ -142,80 +142,272 @@ describe('API Tests for Edit Task', () => {
         })
     });
 
-    // finished GET API, tmr continue PUT API
-
     describe('PUT /tasks/:id', () => {
+        const updatedTask = {
+            id: 't01',
+            name: 'Updated API',
+            categoryId: "2",
+            subjectId: "3",
+            priorityId: "3",
+            statusId: "3",
+            month: "Jan",
+            year: "2027",
+            hour: "22:00"
+        };
 
         describe('Positive Cases', () => {
-            const updatedTask = {
-                id: 't01',
-                name: 'Updated API',
-                categoryId: "2",
-                subjectId: "3",
-                priorityId: "3",
-                statusId: "3",
-                month: "Dec",
-                year: "2026",
-                hour: "22:00"
-            };
             // update task that has 1 task exist in task.json
             it('should update the task when only one task exists', async () => {
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
-
-                checkDataIsEqual({
-                    data: res.body.task,
-                    dataChecked: updatedTask
-                })
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
             })
             // update correct task when multiple tasks exist in task.json
-            it('should update the task when only one task exists', async () => {
+            it('should update the correct task when multiple tasks exist', async () => {
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
+            })
+            const taskFields = [
+                { field: 'name', value: 'Updated FWEB MVP Part 1' },
+                { field: 'categoryId', value: '5' },
+                { field: 'subjectId', value: '7' },
+                { field: 'priorityId', value: '2' },
+                { field: 'statusId', value: '3' },
+                { field: 'month', value: 'Dec' },
+                { field: 'year', value: '2027' },
+                { field: 'hour', value: '23:00' }]
+            // update task when a field's value has changed
+            taskFields.forEach(({ field, value }) => {
+                it(`should update the task when only ${field} has changed`, async () => {
+                    let updatedTask = { ...originalTasks[0], [field]: value }
+                    if (field === 'subjectId') {
+                        updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: value }
+                    }
+                    const res = await request(app).put(apiUrl).send(updatedTask)
 
-                checkDataIsEqual({
-                    data: res.body.task,
-                    dataChecked: updatedTask
+                    expect(res.status).toBe(200);
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
                 })
             })
         });
 
+        describe('Negative Cases', () => {
+            // invalid task id format
+            it('should return 400 when task has an invalid ID format', async () => {
+                const res = await request(app).put('/tasks/abc').send(updatedTask);
+
+                expect(res.status).toBe(400);
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.' })
+            });
+            // task does not exist in task.json
+            it('should return 404 when task does not exist', async () => {
+                const updatedTask = {
+                    name: 'Updated API',
+                    categoryId: "2",
+                    subjectId: "3",
+                    priorityId: "3",
+                    statusId: "3",
+                    month: "Dec",
+                    year: "2026",
+                    hour: "22:00"
+                };
+                const res = await request(app).put(`/tasks/t200`).send(updatedTask);
+
+                expect(res.status).toBe(404);
+                checkDataIsEqual(res.body.message, 'Task not found.')
+            })
+            const taskFields = [
+                { field: 'name', value: null },
+                { field: 'categoryId', value: null },
+                { field: 'priorityId', value: null },
+                { field: 'statusId', value: null },
+                { field: 'month', value: null },
+                { field: 'year', value: null },
+                { field: 'hour', value: null }];
+            // submitting a form with null values
+            taskFields.forEach(({ field, value }) => {
+                it(`should return 400 when ${field} is null`, async () => {
+                    const updatedTask = { ...originalTasks[0], [field]: value }
+
+                    const res = await request(app).put(apiUrl).send(updatedTask);
+
+                    expect(res.status).toBe(400);
+                    checkDataIsEqual(res.body.message, 'Invalid value. The value cannot be null.')
+                });
+            });
+            // empty field values are submitted
+            it('should return 400 when required fields contain empty strings', async () => {
+                const updatedTask = {
+                    ...originalTasks[0],
+                    name: '',
+                    categoryId: '',
+                    subjectId: '',
+                    priorityId: '',
+                    statusId: '',
+                    month: '',
+                    year: '',
+                    hour: ''
+                };
+                const res = await request(app).put(apiUrl).send(updatedTask);
+
+                expect(res.status).toBe(400)
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Value(s) cannot be an empty string! Please enter a value.' })
+            });
+            // task name length exceeds 100 characters
+            it('should return 404 when task name exceeds 100 characters', async () => {
+                const updatedTask = { ...originalTasks[0], name: 'a'.repeat(200) };
+                const res = await request(app).put(apiUrl).send(updatedTask);
+
+                expect(res.status).toBe(404)
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task name must be 100 characters or fewer.' })
+            });
+
+            const checkInvalidDropdownValues = ({
+                field,
+                description,
+                range,
+                errorMsg,
+                min,
+                max,
+                additionalCases = []
+            }) => {
+                const invalidCases = [...additionalCases];
+
+                if (min !== undefined) {
+                    invalidCases.push({
+                        value: String(min - 1),
+                        description: `is below the allowed range (${range})`
+                    });
+                }
+
+                if (max !== undefined) {
+                    invalidCases.push({
+                        value: String(max + 1),
+                        description: `exceeds the allowed range (${range})`
+                    });
+                }
+
+                invalidCases.forEach(({ value, description: reason }) => {
+                    it(`should return 400 when the ${description} ${reason}`, async () => {
+                        const updatedTask = { ...originalTasks[0], [field]: value };
+                        const res = await request(app).put(apiUrl).send(updatedTask);
+
+                        expect(res.status).toBe(400);
+                        checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg });
+                    });
+                });
+            };
 
 
-        // describe('Negative Cases', () => {
-        //     it('should return 400 when task ID format is invalid', async () => {
-        //         const res = await request(app).put('/tasks/abc').send(mockData);
+            describe('Category ID Validations', () => {
+                checkInvalidDropdownValues({
+                    field: 'categoryId',
+                    description: 'category ID',
+                    range: '1-5',
+                    min: 1,
+                    max: 5,
+                    errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
+                });
+                // const invalidDropdownCases = [
+                //     // subject ID value is outside the allowed range < 1
+                //     { value: '-2', description: 'is below the allowed range (1-5)' },
+                //     // subject ID value is outside the allowed range > 8
+                //     { value: '20', description: 'exceeds the allowed range (1-5)' },
+                //     // invalid subject ID (letters not numbers)
+                //     { value: 'JorellTrump', description: 'contains non-numeric characters' },
+                // ];
+                // invalidDropdownCases.forEach(({ value, description }) => {
+                //     it(`should return 400 when the subject ID ${description}`, async () => {
+                //         const updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: value };
+                //         const res = await request(app).put(apiUrl).send(updatedTask);
 
-        //         expect(res.status).toBe(400);
-        //         expect(res.body.message).toContain('Invalid task id');
-        //     });
-        //     // it('should return when task', async () => {
-        //     //     // Define the updated data for the resource
-        //     //     const updatedTask = {
-        //     //         name: 'Updated API',
-        //     //         categoryId: "2",
-        //     //         subjectId: "3",
-        //     //         priorityId: "3",
-        //     //         statusId: "3",
-        //     //         month: "Dec",
-        //     //         year: "2026",
-        //     //         hour: "22:00"
-        //     //     };
+                //         expect(res.status).toBe(400)
+                //         checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid category option! Please choose the category from the dropdown menu.' })
+                //     })
+                // })
+            })
 
-        //     //     // Send a PUT request to update the resource by ID
-        //     //     const res = await request(app).put(`/tasks/${taskId}`).send(updatedTask);
+            describe('Subject ID Validations', () => {
+                // 'Academic' category requires a subject
+                it('should return 400 when an academic task has no subject selected', async () => {
+                    const updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: null }
+                    const res = await request(app).put(apiUrl).send(updatedTask);
 
-        //     //     // Check that the task returned a 200 (OK) status
-        //     //     expect(res.status).toBe(200);
+                    expect(res.status).toBe(400)
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Academic category requires a subject.' })
+                });
+                const invalidDropdownCases = [
+                    // subject ID value is outside the allowed range < 1
+                    { value: '-2', description: 'is below the allowed range (1-8)' },
+                    // subject ID value is outside the allowed range > 8
+                    { value: '20', description: 'exceeds the allowed range (1-8)' },
+                    // invalid subject ID (letters not numbers)
+                    { value: 'JorellTrump', description: 'contains non-numeric characters' },
+                ];
+                invalidDropdownCases.forEach(({ value, description }) => {
+                    it(`should return 400 when the subject ID ${description}`, async () => {
+                        const updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: value };
+                        const res = await request(app).put(apiUrl).send(updatedTask);
 
-        //     //     // Verify that the task's name was updated successfully
-        //     //     checkDataIsEqual(res.body.task.name, 'Updated API')
-        //     // })
-        // })
+                        expect(res.status).toBe(400)
+                        checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid subject option! Please choose the subject from the dropdown menu.' })
+                    })
+                })
+            });
+
+            const invalidDropdownCases = [
+                {
+                    field: 'categoryId',
+                    value: '20',
+                    description: 'category ID',
+                    range: '1-5',
+                    errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
+                },
+                {
+                    field: 'priorityId',
+                    value: '20',
+                    description: 'priority ID',
+                    range: '1-3',
+                    errorMsg: 'Invalid priority option! Please choose the priority from the dropdown menu.'
+                },
+                {
+                    field: 'statusId',
+                    value: '20',
+                    description: 'status ID',
+                    range: '1-3',
+                    errorMsg: 'Invalid status option! Please choose the status from the dropdown menu.'
+                },
+                {
+                    field: 'month',
+                    value: 'Trump',
+                    description: 'month',
+                    range: 'Jan-Dec',
+                    errorMsg: 'Invalid month value! Please select a valid month value.'
+                },
+                {
+                    field: 'year',
+                    value: '99999',
+                    description: 'year',
+                    range: 'exactly four digits',
+                    errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
+                }
+            ];
+            invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
+                it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
+                    const updatedTask = { ...originalTasks[0], [field]: value }
+                    const res = await request(app).put(apiUrl).send(updatedTask);
+                    console.log([field], updatedTask)
+                    expect(res.status).toBe(400)
+                    checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg })
+                })
+            })
+
+        })
 
     })
 

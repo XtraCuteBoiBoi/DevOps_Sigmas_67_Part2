@@ -288,7 +288,7 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // task does not exist in task.json
-            it('should return 404 when task is not found', async () => {
+            it('should return 404 when task does not exist', async () => {
                 await checkUpdateTaskTestCase({
                     idValue: 't200',
                     hasDataMsg: true,
@@ -306,7 +306,7 @@ describe('Unit Tests for Edit Task', () => {
                 'year',
                 'hour'
             ];
-            // submitting a form with empty values
+            // submitting a form with null values
             requiredFields.forEach((field) => {
                 it(`should return 400 when ${field} is null`, async () => {
                     await checkUpdateTaskTestCase({
@@ -346,7 +346,7 @@ describe('Unit Tests for Edit Task', () => {
                     statusCode: 400
                 });
             });
-            // empty values are submitted
+            // empty field values are submitted
             it('should return 400 when required fields contain empty strings', async () => {
                 await checkUpdateTaskTestCase({
                     bodyValue: {
