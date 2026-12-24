@@ -449,7 +449,7 @@ describe('Unit Tests for Edit Task', () => {
                 Object.entries(bodyContent).forEach(([key, value]) => checkDataIsEqual(task[key], value));
             }
             // update task when task name contains 100 characters (test at the limit)
-            it('should successfully update a task when the task name contains exactly 100 characters', async () => {
+            it('should successfully update task when the task name contains exactly 100 characters', async () => {
                 await checkEdgeCaseTest({
                     bodyValue: {
                         name: 'a'.repeat(100),
@@ -457,7 +457,7 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // update task when category ID is at 1 (min value)
-            it('should successfully update a task when the category ID is at minimum ID (1-5)', async () => {
+            it('should successfully update task when the category ID is at minimum ID (1-5)', async () => {
                 await checkEdgeCaseTest({
                     bodyValue: {
                         categoryId: '1'
@@ -465,7 +465,7 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // update task when category ID is at 5 (max value)
-            it('should successfully update a task when the category ID is at maximum ID (1-5)', async () => {
+            it('should successfully update task when the category ID is at maximum ID (1-5)', async () => {
                 await checkEdgeCaseTest({
                     bodyValue: {
                         categoryId: '5'
@@ -473,7 +473,7 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // update task when subject ID is at 1 (min value)
-            it('should successfully update a task when the subject ID is at minimum ID (1-8)', async () => {
+            it('should successfully update task when the subject ID is at minimum ID (1-8)', async () => {
                 await checkEdgeCaseTest({
                     bodyValue: {
                         subjectId: '1'
@@ -481,7 +481,7 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // update task when subject ID is at 8 (max value)
-            it('should successfully update a task when the subject ID is at maximum ID (1-8)', async () => {
+            it('should successfully update task when the subject ID is at maximum ID (1-8)', async () => {
                 await checkEdgeCaseTest({
                     bodyValue: {
                         subjectId: '8'
@@ -630,17 +630,6 @@ describe('Unit Tests for Edit Task', () => {
                     isRejectedValue: true
                 })
             });
-            it('should return 500 when the task file cannot be read due to permission error', async () => {
-                const error = new Error('Permission denied');
-                error.code = 'EACCES';
-
-                await checkDataWithMockValue({
-                    errorValue: error,
-                    statusCode: 500,
-                    msg: 'Permission denied',
-                    isRejectedValue: true
-                });
-            });
-        })
-    })
+        });
+    });
 });

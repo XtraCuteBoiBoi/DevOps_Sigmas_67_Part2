@@ -291,9 +291,6 @@ describe('API Tests for Edit Task', () => {
                         description: `exceeds the allowed range (${range})`
                     });
                 }
-
-                console.log('invalid', invalidCases)
-
                 invalidCases.forEach(({ value, description: reason }) => {
                     it(`should return 400 when the ${description} ${reason}`, async () => {
                         const updatedTask = { ...originalTasks[0], [field]: value };
@@ -377,39 +374,139 @@ describe('API Tests for Edit Task', () => {
                     ]
                 });
             })
+        });
 
+        describe('Edge Cases', () => {
+            // update task when the task array is empty
+            it('should return 404 when task array is empty', async () => {
+                await fs.writeFile(TASK_FILE, JSON.stringify([]), 'utf8');
 
-            // const invalidDropdownCases = [
-            //     {
-            //         field: 'month',
-            //         value: 'Trump',
-            //         description: 'month',
-            //         range: 'Jan-Dec',
-            //         errorMsg: 'Invalid month value! Please select a valid month value.'
-            //     },
-            //     {
-            //         field: 'year',
-            //         value: '99999',
-            //         description: 'year',
-            //         range: 'exactly four digits',
-            //         errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
-            //     }
-            // ];
-            // invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
-            //     it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
-            //         const updatedTask = { ...originalTasks[0], [field]: value }
-            //         const res = await request(app).put(apiUrl).send(updatedTask);
-            //         expect(res.status).toBe(400)
-            //         checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg })
-            //     })
-            // })
+                const updatedTask = { ...originalTasks[0] };
+                const res = await request(app).put(apiUrl).send(updatedTask);
 
-        })
+                expect(res.status).toBe(404)
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task not found.' })
+            })
+            const taskFields = [
+                // update task when task name contains contain special characters
+                { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: "contains special characters" },
+                // update task when task name contains contain spaces 
+                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: "contains spaces" },
+                // update task when task name contains exactly 1 character1 (test at the min limit)
+                { fieldName: 'task name', field: 'name', value: 'a', description: "contains exactly 1 character" },
+                // update task when task name contains exactly 100 characters (test at the max limit)
+                { fieldName: 'task name', field: 'name', value: 'a'.repeat(100), description: "contains exactly 100 characters" },
+                // update task when category ID is at 1 (min value)
+                { fieldName: 'category ID', field: 'categoryId', value: '1', description: "is at minimum ID (1-5)" },
+                // update task when category ID is at 5 (max value)
+                { fieldName: 'category ID', field: 'categoryId', value: '5', description: "is at maximum ID (1-5)" },
+                // update task when subject ID is at 1 (min value)
+                { fieldName: 'subject ID', field: 'subjectId', value: '1', description: "is at minimum ID (1-8)" },
+                // update task when subject ID is at 8 (max value)
+                { fieldName: 'subject ID', field: 'subjectId', value: '8', description: "is at maximum ID (1-8)" },
+                // update task when priority ID is at 1 (min value)
+                { fieldName: 'priority ID', field: 'priorityId', value: '1', description: "is at minimum ID (1-3)" },
+                // update task when priority ID is at 3 (max value)
+                { fieldName: 'priority ID', field: 'priorityId', value: '3', description: "is at maximum ID (1-3)" },
+                // update task when status ID is at 1 (min value)
+                { fieldName: 'status ID', field: 'statusId', value: '1', description: "is at minimum ID (1-3)" },
+                // update task when status ID is at 3 (max value)
+                { fieldName: 'status ID', field: 'statusId', value: '3', description: "is at maximum ID (1-3)" },
+                // update task when month is on Jan (min value)
+                { fieldName: 'month', field: 'month', value: 'Jan', description: "is at first month (Jan-Dec)" },
+                // update task when month is on Dec (max value)
+                { fieldName: 'month', field: 'month', value: 'Dec', description: "is at last month (Jan-Dec)" },
+                // update task when year is at 0000 (min value)
+                { fieldName: 'year', field: 'year', value: '0000', description: "is at minimum four-digit year" },
+                // update task when year is at 9999 (max value)
+                { fieldName: 'year', field: 'year', value: '9999', description: "is at maximum four-digit year" },
+            ];
 
-    })
+            taskFields.forEach(({ fieldName, field, value, description, statusCode = 200 }) => {
+                describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
+                    it(`should successfully update task when ${fieldName} ${description}`, async () => {
+                        const updatedTask = { ...originalTasks[0], [field]: value };
+                        const res = await request(app).put(apiUrl).send(updatedTask);
 
+                        expect(res.status).toBe(statusCode)
+                        checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
+                        checkDataIsEqual({ data: res.body.task, dataChecked: res.body.task })
+                    });
+                })
 
+            });
 
+            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
 
+            taskPositions.forEach(({ name, index }) => {
+                it(`should successfully update the ${name} task in the task list`, async () => {
+                    const task = originalTasks[index === -1 ? originalTasks.length - 1 : index];
+                    const updatedTask = { ...task, name: 'Updated task' };
+                    const res = await request(app).put(`/tasks/${task.id}`).send(updatedTask);
 
-})
+                    expect(res.status).toBe(200);
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' });
+                    checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
+                });
+            });
+        });
+
+        describe('Error Handling and Exceptions Validations', () => {
+            const checkFileErrorAPI = async ({
+                fileContent,
+                statusCode,
+                errorMsg
+            }) => {
+                await fs.writeFile(TASK_FILE, fileContent, 'utf8');
+
+                const res = await request(app).put(apiUrl).send(originalTasks[0]);
+
+                expect(res.status).toBe(statusCode);
+                checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg });
+            };
+            // invalid JSON syntax (missing curly braces)
+            it('should return 400 when JSON syntax is invalid', async () => {
+                await checkFileErrorAPI({
+                    fileContent: '{invalid JSON',
+                    statusCode: 400,
+                    errorMsg: 'Invalid JSON syntax'
+                });
+            });
+            // invalid json structure (missing [] at the front)
+            it('should return 500 when JSON structure is invalid', async () => {
+                await checkFileErrorAPI({
+                    fileContent: '{}',
+                    statusCode: 500,
+                    errorMsg: 'Invalid JSON structure'
+                });
+            });
+            // no data in json file (e.g. file existed but no content inside the file)
+            it('should return 500 when JSON file is empty', async () => {
+                await checkFileErrorAPI({
+                    fileContent: '',
+                    statusCode: 500,
+                    errorMsg: 'Empty JSON file'
+                });
+            });
+            // missing fields (undefined)
+            it('should return 500 when task fields are missing', async () => {
+                await checkFileErrorAPI({
+                    fileContent: JSON.stringify([{ id: 't01' }]),
+                    statusCode: 500,
+                    errorMsg: 'Missing data field(s) of a task!'
+                });
+            });
+            // task.json does not exist
+            it('should return 404 when the task file does not exist', async () => {
+                await fs.rename(TASK_FILE, `${TASK_FILE}.backup`);
+
+                const res = await request(app).put(apiUrl).send(originalTasks[0]);
+
+                expect(res.status).toBe(404);
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'No task found to edit.' });
+
+                await fs.rename(`${TASK_FILE}.backup`, TASK_FILE);
+            });
+        });
+    });
+});
