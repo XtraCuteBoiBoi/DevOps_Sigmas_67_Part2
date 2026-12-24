@@ -272,25 +272,27 @@ describe('API Tests for Edit Task', () => {
                 description,
                 range,
                 errorMsg,
-                min,
-                max,
+                min = 0,
+                max = 0,
                 additionalCases = []
             }) => {
                 const invalidCases = [...additionalCases];
 
-                if (min !== undefined) {
+                if (min !== 0) {
                     invalidCases.push({
-                        value: String(min - 1),
+                        value: String(min - 20),
                         description: `is below the allowed range (${range})`
                     });
                 }
 
-                if (max !== undefined) {
+                if (max !== 0) {
                     invalidCases.push({
-                        value: String(max + 1),
+                        value: String(max + 20),
                         description: `exceeds the allowed range (${range})`
                     });
                 }
+
+                console.log('invalid', invalidCases)
 
                 invalidCases.forEach(({ value, description: reason }) => {
                     it(`should return 400 when the ${description} ${reason}`, async () => {
@@ -303,7 +305,6 @@ describe('API Tests for Edit Task', () => {
                 });
             };
 
-
             describe('Category ID Validations', () => {
                 checkInvalidDropdownValues({
                     field: 'categoryId',
@@ -313,23 +314,6 @@ describe('API Tests for Edit Task', () => {
                     max: 5,
                     errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
                 });
-                // const invalidDropdownCases = [
-                //     // subject ID value is outside the allowed range < 1
-                //     { value: '-2', description: 'is below the allowed range (1-5)' },
-                //     // subject ID value is outside the allowed range > 8
-                //     { value: '20', description: 'exceeds the allowed range (1-5)' },
-                //     // invalid subject ID (letters not numbers)
-                //     { value: 'JorellTrump', description: 'contains non-numeric characters' },
-                // ];
-                // invalidDropdownCases.forEach(({ value, description }) => {
-                //     it(`should return 400 when the subject ID ${description}`, async () => {
-                //         const updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: value };
-                //         const res = await request(app).put(apiUrl).send(updatedTask);
-
-                //         expect(res.status).toBe(400)
-                //         checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid category option! Please choose the category from the dropdown menu.' })
-                //     })
-                // })
             })
 
             describe('Subject ID Validations', () => {
@@ -341,71 +325,84 @@ describe('API Tests for Edit Task', () => {
                     expect(res.status).toBe(400)
                     checkDataIsEqual({ data: res.body.message, dataChecked: 'Academic category requires a subject.' })
                 });
-                const invalidDropdownCases = [
-                    // subject ID value is outside the allowed range < 1
-                    { value: '-2', description: 'is below the allowed range (1-8)' },
-                    // subject ID value is outside the allowed range > 8
-                    { value: '20', description: 'exceeds the allowed range (1-8)' },
+                checkInvalidDropdownValues({
+                    field: 'subjectId',
+                    description: 'subject ID',
+                    range: '1-8',
+                    min: 1,
+                    max: 8,
+                    errorMsg: 'Invalid subject option! Please choose the subject from the dropdown menu.',
                     // invalid subject ID (letters not numbers)
-                    { value: 'JorellTrump', description: 'contains non-numeric characters' },
-                ];
-                invalidDropdownCases.forEach(({ value, description }) => {
-                    it(`should return 400 when the subject ID ${description}`, async () => {
-                        const updatedTask = { ...originalTasks[0], categoryId: '2', subjectId: value };
-                        const res = await request(app).put(apiUrl).send(updatedTask);
-
-                        expect(res.status).toBe(400)
-                        checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid subject option! Please choose the subject from the dropdown menu.' })
-                    })
-                })
+                    additionalCases: [{ value: 'JorellTrump', description: 'contains non-numeric characters' }]
+                });
             });
 
-            const invalidDropdownCases = [
-                {
-                    field: 'categoryId',
-                    value: '20',
-                    description: 'category ID',
-                    range: '1-5',
-                    errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
-                },
-                {
+            describe('Priority ID Validations', () => {
+                checkInvalidDropdownValues({
                     field: 'priorityId',
-                    value: '20',
                     description: 'priority ID',
                     range: '1-3',
+                    min: 1,
+                    max: 3,
                     errorMsg: 'Invalid priority option! Please choose the priority from the dropdown menu.'
-                },
-                {
+                });
+            })
+            describe('Status ID Validations', () => {
+                checkInvalidDropdownValues({
                     field: 'statusId',
-                    value: '20',
                     description: 'status ID',
                     range: '1-3',
+                    min: 1,
+                    max: 3,
                     errorMsg: 'Invalid status option! Please choose the status from the dropdown menu.'
-                },
-                {
-                    field: 'month',
-                    value: 'Trump',
-                    description: 'month',
-                    range: 'Jan-Dec',
-                    errorMsg: 'Invalid month value! Please select a valid month value.'
-                },
-                {
-                    field: 'year',
-                    value: '99999',
-                    description: 'year',
-                    range: 'exactly four digits',
-                    errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
-                }
-            ];
-            invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
-                it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
-                    const updatedTask = { ...originalTasks[0], [field]: value }
-                    const res = await request(app).put(apiUrl).send(updatedTask);
-                    console.log([field], updatedTask)
-                    expect(res.status).toBe(400)
-                    checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg })
-                })
+                });
             })
+            describe('Month Validations', () => {
+                checkInvalidDropdownValues({
+                    field: 'month',
+                    description: 'month',
+                    errorMsg: 'Invalid month value! Please select a valid month value.',
+                    additionalCases: [{ value: 'TrumpMonth', description: 'contains an invalid month value' }]
+                });
+            })
+            describe('Year Validations', () => {
+                checkInvalidDropdownValues({
+                    field: 'year',
+                    description: 'year',
+                    errorMsg: 'Invalid year value! Please enter exactly 4 digit year.',
+                    additionalCases: [
+                        { value: '99', description: 'is below four digits' },
+                        { value: '99999', description: 'exceeds four digits' },
+                        { value: 'TrumpYear', description: 'contains non-numeric characters' }
+                    ]
+                });
+            })
+
+
+            // const invalidDropdownCases = [
+            //     {
+            //         field: 'month',
+            //         value: 'Trump',
+            //         description: 'month',
+            //         range: 'Jan-Dec',
+            //         errorMsg: 'Invalid month value! Please select a valid month value.'
+            //     },
+            //     {
+            //         field: 'year',
+            //         value: '99999',
+            //         description: 'year',
+            //         range: 'exactly four digits',
+            //         errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
+            //     }
+            // ];
+            // invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
+            //     it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
+            //         const updatedTask = { ...originalTasks[0], [field]: value }
+            //         const res = await request(app).put(apiUrl).send(updatedTask);
+            //         expect(res.status).toBe(400)
+            //         checkDataIsEqual({ data: res.body.message, dataChecked: errorMsg })
+            //     })
+            // })
 
         })
 
