@@ -54,14 +54,14 @@ describe('API Tests for Edit Task', () => {
             expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
         };
 
-        describe('Positive Cases', () => {
+        describe('Positive Cases (1):', () => {
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
                 await getTaskByIdAPI({ dataChecked: originalTasks[0] })
             });
         })
 
-        describe('Negative Cases', () => {
+        describe('Negative Cases (1):', () => {
             // task not found
             it('should return 404 when task is not found', async () => {
                 await getTaskByIdAPI({
@@ -73,7 +73,7 @@ describe('API Tests for Edit Task', () => {
             });
         })
 
-        describe('Edge Cases', () => {
+        describe('Edge Cases (2):', () => {
             // if there is only 1 task existed in task.json
             it('should retrieve a task when only one task exists', async () => {
                 await getTaskByIdAPI({ dataChecked: originalTasks[0] })
@@ -88,7 +88,7 @@ describe('API Tests for Edit Task', () => {
             });
         });
 
-        describe('Error Handling and Exceptions Validations', () => {
+        describe('Error Handling and Exceptions Validations (5):', () => {
             // return empty array if task.json file does not exist
             it('should return an empty array when task.json does not exist', async () => {
                 await getTaskByIdAPI({
@@ -155,7 +155,7 @@ describe('API Tests for Edit Task', () => {
             hour: "22:00"
         };
 
-        describe('Positive Cases', () => {
+        describe('Positive Cases (11):', () => {
             // update task that has 1 task exist in task.json
             it('should update the task when only one task exists', async () => {
                 const res = await request(app).put(apiUrl).send(updatedTask);
@@ -171,6 +171,15 @@ describe('API Tests for Edit Task', () => {
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
                 checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
+            });
+            // update task when an academic category is selected with assigned subject
+            it('should successfully update a task when changing to Academic category with a subject', async () => {
+                const updatedCategoryTask = { ...originalTasks[0], categoryId: '2', subjectId: '3' };
+                const res = await request(app).put(apiUrl).send(updatedCategoryTask);
+
+                expect(res.status).toBe(200);
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedCategoryTask })
             })
             const taskFields = [
                 { field: 'name', value: 'Updated FWEB MVP Part 1' },
@@ -196,7 +205,7 @@ describe('API Tests for Edit Task', () => {
             })
         });
 
-        describe('Negative Cases', () => {
+        describe('Negative Cases (25):', () => {
             // invalid task id format
             it('should return 400 when task has an invalid ID format', async () => {
                 const res = await request(app).put('/tasks/abc').send(updatedTask);
@@ -292,7 +301,7 @@ describe('API Tests for Edit Task', () => {
                     });
                 }
                 invalidCases.forEach(({ value, description: reason }) => {
-                    it(`should return 400 when the ${description} ${reason}`, async () => {
+                    it(`should return 400 when ${description} ${reason}`, async () => {
                         const updatedTask = { ...originalTasks[0], [field]: value };
                         const res = await request(app).put(apiUrl).send(updatedTask);
 
@@ -376,7 +385,7 @@ describe('API Tests for Edit Task', () => {
             })
         });
 
-        describe('Edge Cases', () => {
+        describe('Edge Cases (19):', () => {
             // update task when the task array is empty
             it('should return 404 when task array is empty', async () => {
                 await fs.writeFile(TASK_FILE, JSON.stringify([]), 'utf8');
@@ -451,7 +460,7 @@ describe('API Tests for Edit Task', () => {
             });
         });
 
-        describe('Error Handling and Exceptions Validations', () => {
+        describe('Error Handling and Exceptions Validations (5):', () => {
             const checkFileErrorAPI = async ({
                 fileContent,
                 statusCode,

@@ -67,13 +67,13 @@ describe('Unit Tests for Edit Task', () => {
             expect(res.status).toHaveBeenCalledWith(statusCode);
             expect(hasResMsg ? response.message : response).toEqual(dataChecked)
         }
-        describe('Positive Cases', () => {
+        describe('Positive Cases (1):', () => {
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
                 await getTaskByIdRequest({ dataChecked: mockData.find(task => String(task.id) === "t01") })
             });
         });
-        describe('Negative Cases', () => {
+        describe('Negative Cases (1):', () => {
             // task not found
             it('should return 404 when task is not found', async () => {
                 await getTaskByIdRequest({
@@ -85,7 +85,7 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
 
-        describe('Edge Cases', () => {
+        describe('Edge Cases (2):', () => {
             const multipleMockData = [
                 {
                     id: "t01",
@@ -124,7 +124,7 @@ describe('Unit Tests for Edit Task', () => {
             });
         })
 
-        describe('Error Handling and Exceptions Validations', () => {
+        describe('Error Handling and Exceptions Validations (5):', () => {
             // return empty array if task.json file does not exist
             it('should return an empty array when task.json does not exist', async () => {
                 const error = new Error('File not found');
@@ -211,7 +211,7 @@ describe('Unit Tests for Edit Task', () => {
 
     describe('Update Task By ID', () => {
 
-        describe('Positive Cases', () => {
+        describe('Positive Cases (11):', () => {
             const updatedTask = {
                 id: 't01',
                 name: 'Edited Task Name',
@@ -257,7 +257,7 @@ describe('Unit Tests for Edit Task', () => {
                     savedDataChecked: expectedSavedData
                 });
             });
-            // update task when only selected values are changed
+            // update task when an academic category is selected with assigned subject
             it('should successfully update a task when changing to Academic category with a subject', async () => {
                 const updatedCategoryTask = {
                     ...mockData[0],
@@ -274,9 +274,40 @@ describe('Unit Tests for Edit Task', () => {
                     dataChecked: updatedCategoryTask
                 });
             });
+            const taskFields = [
+                { field: 'name', value: 'Updated FWEB MVP Part 1' },
+                { field: 'categoryId', value: '5' },
+                { field: 'subjectId', value: '7' },
+                { field: 'priorityId', value: '2' },
+                { field: 'statusId', value: '3' },
+                { field: 'month', value: 'Dec' },
+                { field: 'year', value: '2027' },
+                { field: 'hour', value: '23:00' }];
+            // update task when a field's value has changed
+            taskFields.forEach(({ field, value }) => {
+                it(`should update the task when only ${field} has changed`, async () => {
+                    let updatedTask = { ...mockData[0], [field]: value };
+
+                    if (field === 'subjectId') {
+                        updatedTask = { ...mockData[0], categoryId: '2', subjectId: value };
+                    }
+
+                    let bodyValue = { [field]: value };
+
+                    if (field === 'subjectId') {
+                        bodyValue.categoryId = '2';
+                    }
+
+                    await checkUpdateTaskTestCase({
+                        bodyValue,
+                        hasDataMsg: true,
+                        dataChecked: updatedTask
+                    });
+                });
+            });
         });
 
-        describe('Negative Cases', () => {
+        describe('Negative Cases (25):', () => {
             // invalid task id format
             it('should return 400 when task has an invalid ID format', async () => {
                 await checkUpdateTaskTestCase({
@@ -321,31 +352,6 @@ describe('Unit Tests for Edit Task', () => {
                     });
                 });
             })
-            // task name length exceeds 100 characters
-            it('should return 404 when task name exceeds 100 characters', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: "a".repeat(200)
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Task name must be 100 characters or fewer.',
-                    statusCode: 404
-                });
-            });
-            // 'Academic' category requires a subject
-            it('should return 400 when an academic task has no subject selected', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        categoryId: "2",
-                        subjectId: null
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Academic category requires a subject.',
-                    statusCode: 400
-                });
-            });
             // empty field values are submitted
             it('should return 400 when required fields contain empty strings', async () => {
                 await checkUpdateTaskTestCase({
@@ -364,208 +370,277 @@ describe('Unit Tests for Edit Task', () => {
                     statusCode: 400
                 });
             });
-            const invalidDropdownCases = [
-                {
-                    field: 'categoryId',
-                    value: '20',
-                    description: 'category ID',
-                    range: '1-5',
-                    errorMsg: 'Invalid category option! Please choose the category from the dropdown menu.'
-                },
-                {
-                    field: 'subjectId',
-                    value: '20',
-                    description: 'subject ID',
-                    range: '1-8',
-                    errorMsg: 'Invalid subject option! Please choose the subject from the dropdown menu.'
-                },
-                {
-                    field: 'priorityId',
-                    value: '20',
-                    description: 'priority ID',
-                    range: '1-3',
-                    errorMsg: 'Invalid priority option! Please choose the priority from the dropdown menu.'
-                },
-                {
-                    field: 'statusId',
-                    value: '20',
-                    description: 'status ID',
-                    range: '1-3',
-                    errorMsg: 'Invalid status option! Please choose the status from the dropdown menu.'
-                },
-                {
-                    field: 'month',
-                    value: 'Trump',
-                    description: 'month',
-                    range: 'Jan-Dec',
-                    errorMsg: 'Invalid month value! Please select a valid month value.'
-                },
-                {
-                    field: 'year',
-                    value: '99999',
-                    description: 'year',
-                    range: 'exactly four digits',
-                    errorMsg: 'Invalid year value! Please enter exactly 4 digit year.'
-                }
-            ];
-            // category ID, subject ID, priority ID, status ID, invalid month value, not a 4-digit year number
-            // selected value is not within the predefined value range provided
-            invalidDropdownCases.forEach(({ field, value, description, range, errorMsg }) => {
-                it(`should return 400 when the ${description} is outside the allowed range (${range})`, async () => {
+            // task name length exceeds 100 characters
+            it('should return 404 when task name exceeds 100 characters', async () => {
+                await checkUpdateTaskTestCase({
+                    bodyValue: {
+                        name: "a".repeat(200)
+                    },
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Task name must be 100 characters or fewer.',
+                    statusCode: 404
+                });
+            });
+
+            describe('Category ID Validations', () => {
+                // category ID below allowed range
+                it('should return 400 when category ID is below the allowed range (1-5)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { categoryId: '-19' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid category option! Please choose the category from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+                // category ID exceed allowed range
+                it('should return 400 when category ID exceeds the allowed range (1-5)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { categoryId: '25' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid category option! Please choose the category from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+            });
+
+            describe('Subject ID Validations', () => {
+                // 'Academic' category requires a subject
+                it('should return 400 when an academic task has no subject selected', async () => {
                     await checkUpdateTaskTestCase({
                         bodyValue: {
-                            [field]: value
+                            categoryId: '2',
+                            subjectId: ''
                         },
                         hasDataMsg: true,
                         hasData: false,
-                        msgChecked: errorMsg,
+                        msgChecked: 'Academic category requires a subject.',
                         statusCode: 400
-                    })
+                    });
                 });
-            })
+                // contains non-numeric characters
+                it('should return 400 when subject ID contains non-numeric characters', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { subjectId: 'abc' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid subject option! Please choose the subject from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+                // below allowed range 
+                it('should return 400 when subject ID is below the allowed range (1-8)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { subjectId: '-19' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid subject option! Please choose the subject from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+                // exceeds allowed range
+                it('should return 400 when subject ID exceeds the allowed range (1-8)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { subjectId: '28' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid subject option! Please choose the subject from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+            });
+
+            describe('Priority ID Validations', () => {
+                // below allowed range 
+                it('should return 400 when priority ID is below the allowed range (1-3)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { priorityId: '-19' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid priority option! Please choose the priority from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+                // exceeds allowed range
+                it('should return 400 when priority ID exceeds the allowed range (1-3)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { priorityId: '23' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid priority option! Please choose the priority from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+            });
+
+            describe('Status ID Validations', () => {
+                // below allowed range 
+                it('should return 400 when status ID is below the allowed range (1-3)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { statusId: '-19' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid status option! Please choose the status from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+                // exceeds allowed range
+                it('should return 400 when status ID exceeds the allowed range (1-3)', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { statusId: '23' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid status option! Please choose the status from the dropdown menu.',
+                        statusCode: 400
+                    });
+                });
+            });
+
+            describe('Month Validations', () => {
+                // contain invalid month
+                it('should return 400 when month contains an invalid month value', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { month: 'Trump' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid month value! Please select a valid month value.',
+                        statusCode: 400
+                    });
+                });
+            });
+
+            describe('Year Validations', () => {
+                // less than 4 digits
+                it('should return 400 when year is below four digits', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { year: '999' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid year value! Please enter exactly 4 digit year.',
+                        statusCode: 400
+                    });
+                });
+                // more than 4 digits
+                it('should return 400 when year exceeds four digits', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { year: '99999' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid year value! Please enter exactly 4 digit year.',
+                        statusCode: 400
+                    });
+                });
+                // contains non-numeric characters
+                it('should return 400 when year contains non-numeric characters', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: { year: 'abcd' },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid year value! Please enter exactly 4 digit year.',
+                        statusCode: 400
+                    });
+                });
+            });
+
         })
 
-        describe('Edge Cases', () => {
+        describe('Edge Cases (19):', () => {
             const checkEdgeCaseTest = async ({
                 idValue = 't01',
                 bodyValue = {},
                 statusCode = 200,
                 resultMsg = 'Task updated successfully!'
             }) => {
-                setUpMockData()
+                setUpMockData();
 
-                const bodyContent = { ...mockData[0], ...bodyValue }
-
+                const bodyContent = { ...mockData[0], ...bodyValue };
                 const req = { params: { id: idValue }, body: bodyContent };
                 const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
                 await editTask(req, res);
-                expect(res.status).toHaveBeenCalledWith(statusCode);
 
                 const response = res.json.mock.calls[0][0];
                 const { message, task } = response;
 
-                checkDataIsEqual(message, resultMsg)
-                // iterate each property and check if the result is matched with the value
-                Object.entries(bodyContent).forEach(([key, value]) => checkDataIsEqual(task[key], value));
-            }
-            // update task when task name contains 100 characters (test at the limit)
-            it('should successfully update task when the task name contains exactly 100 characters', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        name: 'a'.repeat(100),
-                    }
-                })
-            });
-            // update task when category ID is at 1 (min value)
-            it('should successfully update task when the category ID is at minimum ID (1-5)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        categoryId: '1'
-                    }
-                })
-            });
-            // update task when category ID is at 5 (max value)
-            it('should successfully update task when the category ID is at maximum ID (1-5)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        categoryId: '5'
-                    }
-                })
-            });
-            // update task when subject ID is at 1 (min value)
-            it('should successfully update task when the subject ID is at minimum ID (1-8)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        subjectId: '1'
-                    }
-                })
-            });
-            // update task when subject ID is at 8 (max value)
-            it('should successfully update task when the subject ID is at maximum ID (1-8)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        subjectId: '8'
-                    }
-                })
-            });
-            // update task when priority ID is at 1 (min value)
-            it('should successfully update a task when the priority ID is at minimum ID (1-3)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        priorityId: '1'
-                    }
-                })
-            });
-            // update task when priority ID is at 3 (max value)
-            it('should successfully update a task when the priority ID is at maximum ID (1-3)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        priorityId: '3'
-                    }
-                })
-            });
-            // update task when status ID is at 1 (min value)
-            it('should successfully update a task when the status ID is at minimum ID (1-3)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        statusId: '1'
-                    }
-                })
-            });
-            // update task when status ID is at 3 (max value)
-            it('should successfully update a task when the status ID is at maximum ID (1-3)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        statusId: '3'
-                    }
-                })
-            });
-            // update task when month is on Jan (min value)
-            it('should successfully update a task when the month is at first month (Jan-Dec)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        month: 'Jan'
-                    }
-                })
-            });
-            // update task when month is on Dec (max value)
-            it('should successfully update a task when the month is at last month (Jan-Dec)', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        month: 'Dec'
-                    }
-                })
-            });
-            // update task when year is at 0000 (min value)
-            it('should successfully update a task when the year is at minimum four-digit year', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        year: '0000'
-                    }
-                })
-            });
-            // update task when year is at 9999 (max value)
-            it('should successfully update a task when the year is at maximum four-digit year', async () => {
-                await checkEdgeCaseTest({
-                    bodyValue: {
-                        year: '9999'
-                    }
-                })
-            });
+                expect(res.status).toHaveBeenCalledWith(statusCode);
+                checkDataIsEqual(message, resultMsg);
+
+                Object.entries(bodyContent).forEach(([key, value]) => {
+                    checkDataIsEqual(task[key], value);
+                });
+            };
+
             // update task when the task array is empty
             it('should return 404 when task array is empty', async () => {
-                setUpMockData([]);
+                await checkUpdateTaskTestCase({
+                    data: [],
+                    statusCode: 404,
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'Task not found.'
+                });
+            });
 
-                const req = { params: { id: 't01' }, body: { ...mockData[0] } };
-                const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-                await editTask(req, res);
+            const taskFields = [
+                // task name
+                { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: 'contains special characters' },
+                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: 'contains spaces' },
+                { fieldName: 'task name', field: 'name', value: 'a', description: 'contains exactly 1 character' },
+                { fieldName: 'task name', field: 'name', value: 'a'.repeat(100), description: 'contains exactly 100 characters' },
+                // category ID
+                { fieldName: 'category ID', field: 'categoryId', value: '1', description: 'is at minimum ID (1-5)' },
+                { fieldName: 'category ID', field: 'categoryId', value: '5', description: 'is at maximum ID (1-5)' },
+                // subject ID
+                { fieldName: 'subject ID', field: 'subjectId', value: '1', description: 'is at minimum ID (1-8)' },
+                { fieldName: 'subject ID', field: 'subjectId', value: '8', description: 'is at maximum ID (1-8)' },
+                // priority ID
+                { fieldName: 'priority ID', field: 'priorityId', value: '1', description: 'is at minimum ID (1-3)' },
+                { fieldName: 'priority ID', field: 'priorityId', value: '3', description: 'is at maximum ID (1-3)' },
+                // status ID
+                { fieldName: 'status ID', field: 'statusId', value: '1', description: 'is at minimum ID (1-3)' },
+                { fieldName: 'status ID', field: 'statusId', value: '3', description: 'is at maximum ID (1-3)' },
+                // month
+                { fieldName: 'month', field: 'month', value: 'Jan', description: 'is at first month (Jan-Dec)' },
+                { fieldName: 'month', field: 'month', value: 'Dec', description: 'is at last month (Jan-Dec)' },
+                // year
+                { fieldName: 'year', field: 'year', value: '0000', description: 'is at minimum four-digit year' },
+                { fieldName: 'year', field: 'year', value: '9999', description: 'is at maximum four-digit year' }
+            ];
 
-                expect(res.status).toHaveBeenCalledWith(404);
-                expect(res.json).toHaveBeenCalledWith({ message: 'Task not found.' });
+            taskFields.forEach(({ fieldName, field, value, description }) => {
+                describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
+                    it(`should successfully update task when ${fieldName} ${description}`, async () => {
+                        await checkEdgeCaseTest({
+                            bodyValue: {
+                                [field]: value
+                            }
+                        });
+                    });
+                });
+            });
+
+            // Task positions
+            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
+
+            taskPositions.forEach(({ name, index }) => {
+                it(`should successfully update the ${name} task in the task list`, async () => {
+                    const multipleMockData = [mockData[0], { ...mockData[0], id: 't02', name: 'Test2 Task' }];
+                    const updatedTask = { ...multipleMockData[index < 0 ? 1 : index], name: 'Updated task' };
+
+                    await checkUpdateTaskTestCase({
+                        data: multipleMockData,
+                        idValue: updatedTask.id,
+                        bodyValue: updatedTask,
+                        hasDataMsg: true,
+                        dataChecked: updatedTask
+                    });
+                });
             });
         })
 
-        describe('Error Handling and Exceptions Validations', () => {
+        describe('Error Handling and Exceptions Validations (5):', () => {
             const checkDataWithMockValue = async ({
                 errorValue,
                 statusCode = 400,
