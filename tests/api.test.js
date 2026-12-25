@@ -166,11 +166,12 @@ describe('API Tests for Edit Task', () => {
             })
             // update correct task when multiple tasks exist in task.json
             it('should update the correct task when multiple tasks exist', async () => {
-                const res = await request(app).put(apiUrl).send(updatedTask);
+                const updatedMultiTasks = { ...originalTasks[0], ...updatedTask }
+                const res = await request(app).put(apiUrl).send(updatedMultiTasks);
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
-                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedMultiTasks })
             });
             // update task when an academic category is selected with assigned subject
             it('should successfully update a task when changing to Academic category with a subject', async () => {
@@ -201,6 +202,7 @@ describe('API Tests for Edit Task', () => {
 
                     expect(res.status).toBe(200);
                     checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
+                    checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
                 })
             })
         });
