@@ -402,7 +402,7 @@ describe('API Tests for Edit Task', () => {
                 // update task when task name contains contain special characters
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: "contains special characters" },
                 // update task when task name contains contain spaces 
-                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: "contains spaces" },
+                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: "contains spaces between each word" },
                 // update task when task name contains exactly 1 character1 (test at the min limit)
                 { fieldName: 'task name', field: 'name', value: 'a', description: "contains exactly 1 character" },
                 // update task when task name contains exactly 100 characters (test at the max limit)

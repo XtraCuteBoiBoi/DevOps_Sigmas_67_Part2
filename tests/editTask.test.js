@@ -586,7 +586,7 @@ describe('Unit Tests for Edit Task', () => {
             const taskFields = [
                 // task name
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: 'contains special characters' },
-                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: 'contains spaces' },
+                { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: 'contains spaces between each word' },
                 { fieldName: 'task name', field: 'name', value: 'a', description: 'contains exactly 1 character' },
                 { fieldName: 'task name', field: 'name', value: 'a'.repeat(100), description: 'contains exactly 100 characters' },
                 // category ID
