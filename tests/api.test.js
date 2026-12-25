@@ -171,7 +171,7 @@ describe('API Tests for Edit Task', () => {
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
-                checkDataIsEqual({ data: res.body.task, dataChecked: updatedMultiTasks })
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
             });
             // update task when an academic category is selected with assigned subject
             it('should successfully update a task when changing to Academic category with a subject', async () => {
