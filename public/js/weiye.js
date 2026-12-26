@@ -40,8 +40,14 @@ function displayErrorText(err) {
 
     // make the main content such as tables and search bar to 'hide' mode
     mainEle.style.display = "none";
+    console.log(err)
+    console.log(err.message)
     // insert text in span element
     switch (err.message) {
+        // task not found
+        case 'Task not found.':
+            spanEle.innerText = "Task does not exist in the database.";
+            break;
         // server error
         case 'Error: Server is not responding.':
             spanEle.innerText = "Could not display data due to server error. Please contact your administrator.";
@@ -371,19 +377,28 @@ let currentTaskId = null;
 
 // get task data by ID
 async function getTaskById(taskId) {
-    var apiUrl = `/tasks/${taskId}`;
+    try {
+        var apiUrl = `/tasks/${taskId}`;
 
-    const response = await fetch(apiUrl, {
-        method: 'GET'
-    })
+        const response = await fetch(apiUrl, {
+            method: 'GET'
+        })
 
-    const data = await response.json();
+        const data = await response.json();
 
-    if (!response.ok) {
-        throw new Error(data.message || 'Server is not responding.');
+        if (!response.ok) {
+
+            throw new Error(data.message || 'Server is not responding.');
+        }
+
+        return data;
+    } catch (e) {
+        console.error('Error:', e);
+        // display error text
+        displayErrorText(e)
+        throw error
     }
 
-    return data;
 }
 
 // Pre-fill data to the input elements in the modal pop-up
@@ -586,7 +601,10 @@ async function sendUpdatedTask(id, jsonData) {
         }
 
     } catch (error) {
-        console.error(error);
+        console.error('Error:', e);
+        // display error text
+        displayErrorText(e)
+        throw error
     }
 }
 
