@@ -392,10 +392,10 @@ async function getTaskById(taskId) {
         }
 
         return data;
-    } catch (e) {
-        console.error('Error:', e);
+    } catch (error) {
+        console.error('Error:', error);
         // display error text
-        displayErrorText(e)
+        displayErrorText(error)
         throw error
     }
 
@@ -520,7 +520,7 @@ function updateTask() {
     var statusId = document.getElementById('editStatus').value;
     var endDate = document.getElementById('editEndDate').value;
     var endTime = document.getElementById('editEndTime').value;
-
+    console.log(endDate)
     if (name.trim() === '') {
         alert("Task name must not be empty!")
         return;
@@ -601,9 +601,10 @@ async function sendUpdatedTask(id, jsonData) {
         }
 
     } catch (error) {
-        console.error('Error:', e);
+        alert(error)
+        console.error('Error:', error);
         // display error text
-        displayErrorText(e)
+        displayErrorText(error)
         throw error
     }
 }

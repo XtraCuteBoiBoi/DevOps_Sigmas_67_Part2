@@ -379,7 +379,7 @@ describe('Unit Tests for Edit Task', () => {
                     hasDataMsg: true,
                     hasData: false,
                     msgChecked: 'Task name must be 100 characters or fewer.',
-                    statusCode: 404
+                    statusCode: 400
                 });
             });
 

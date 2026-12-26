@@ -83,7 +83,7 @@ async function editTask(req, res) {
 
         // Reference from JorellUtil.js, validateNewTask() function
         if (name.length > 100) {
-            return res.status(404).json({ message: 'Task name must be 100 characters or fewer.' })
+            return res.status(400).json({ message: 'Task name must be 100 characters or fewer.' })
         }
 
         // check if selected 'Academic' but no subject being selected

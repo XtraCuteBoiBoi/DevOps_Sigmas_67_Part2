@@ -85,11 +85,6 @@ test.describe('Task Manager Frontend Tests', () => {
 
                 await row.locator('td:nth-child(7) > div > button:has(svg)').first().click();
 
-                page.once('dialog', async dialog => {
-                    expect(dialog.message()).toBe('Task updated successfully!');
-                    await dialog.accept();
-                });
-
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                 await expect(page.locator('#editName')).toHaveValue('FWEB Project Proposal')
                 await expect(page.locator('#editCategory')).toHaveValue('1')
@@ -109,11 +104,6 @@ test.describe('Task Manager Frontend Tests', () => {
                 await row.locator('td:nth-child(7) > div > button:has(svg)').first().click();
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
 
-                page.once('dialog', async dialog => {
-                    expect(dialog.message()).toBe('Task updated successfully!');
-                    await dialog.accept();
-                });
-
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                 await expect(page.locator('#editName')).toHaveValue('Watch movies with friends')
                 await expect(page.locator('#editCategory')).toHaveValue('5')
@@ -129,10 +119,7 @@ test.describe('Task Manager Frontend Tests', () => {
                 const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
 
                 await row.locator('td:nth-child(7) > div > button:has(svg)').first().click();
-                page.once('dialog', async dialog => {
-                    expect(dialog.message()).toBe('Task updated successfully!');
-                    await dialog.accept();
-                });
+
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                 await expect(page.locator('#subject-container')).toBeVisible();
                 await expect(page.locator('#editSubject')).toHaveValue('1');
@@ -143,10 +130,7 @@ test.describe('Task Manager Frontend Tests', () => {
                 const row = page.locator('#taskTableBody tr', { hasText: 'FWEB Project Proposal' });
 
                 await row.locator('td:nth-child(7) > div > button:has(svg)').first().click();
-                page.once('dialog', async dialog => {
-                    expect(dialog.message()).toBe('Task updated successfully!');
-                    await dialog.accept();
-                });
+
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                 await expect(page.locator('#subject-container')).toBeHidden();
                 await expect(page.locator('#editSubject')).toHaveValue('');
@@ -311,6 +295,7 @@ test.describe('Task Manager Frontend Tests', () => {
                 dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                 await page.locator('button:has-text("Update Task")').click();
+
                 await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                 await expect(row).toBeVisible();
@@ -325,7 +310,7 @@ test.describe('Task Manager Frontend Tests', () => {
             // update a non-academic task to academic task with a subject selected
             test('Update a non-academic task to academic task with a subject selected', async ({ page }) => {
                 await page.goto(BASE_URL);
-                const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+                const row = page.locator('#taskTableBody tr', { hasText: 'Watch movies with friends' });
 
                 await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
                 const newName = 'DevOps Project Part 2'
@@ -358,60 +343,129 @@ test.describe('Task Manager Frontend Tests', () => {
 
 
         test.describe('Negative Cases', () => {
+            const taskFields = [
+                { title: 'task name', element: '#editName', type: 'input', value: '' },
+                { title: 'category', element: '#editCategory', type: 'select', value: '' },
+                { title: 'priority', element: '#editPriority', type: 'select', value: '' },
+                { title: 'status', element: '#editStatus', type: 'select', value: '' },
+                { title: 'end date', element: '#editEndDate', type: 'input', value: '' },
+                { title: 'end time', element: '#editEndTime', type: 'input', value: '' },
+            ];
+            // required field contain empty strings
+            taskFields.forEach(({ title, element, type, value }) => {
+                test(`Reject updating task when ${title} field contain empty strings`, async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+
+                    if (type === 'select') {
+                        await page.locator(element).selectOption(value);
+                    } else {
+                        await page.locator(element).fill(value);
+                    }
+
+                    await page.locator('#edit-modal-overlay').waitFor({ state: "visible", timeout: 10000 });
+                    dialogPrompt({ page, msg: 'Value(s) cannot be an empty string! Please enter a value.' })
+
+                    await page.locator('button:has-text("Update Task")').click();
+                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+                })
+            })
+
+            const testNegativeTaskName = async ({
+                page,
+                eleId,
+                value,
+                alertMsg,
+                isSelectOption = false
+            }) => {
+                await page.goto(BASE_URL);
+                const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+                await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+
+                if (isSelectOption) {
+                    await page.locator(eleId).selectOption(value);
+                } else {
+                    await page.locator(eleId).fill(value);
+                }
+
+                dialogPrompt({ page, msg: alertMsg })
+
+                await page.locator('button:has-text("Update Task")').click();
+                await page.locator('#edit-modal-overlay').waitFor({ state: "visible", timeout: 10000 });
+
+                await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+                await expect(page.locator(eleId)).toHaveValue(value);
+            }
+
             test.describe('Task Name', () => {
-                // reject empty task name 
-                test('Reject an empty task name', async ({ page }) => {
-                    await page.goto(BASE_URL);
-                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+                const taskNameTests = [
+                    // reject empty task name 
+                    { description: 'Reject an empty task name', value: '', alertMsg: 'Task name must not be empty!' },
+                    // reject task name that contains spaces only
+                    { description: 'Reject task that contains spaces only for task name', value: ' '.repeat(100), alertMsg: 'Task name must not be empty!' },
+                    // task name exceeds 100 characters
+                    { description: 'Task name exceeds 100 characters', value: 'a'.repeat(200), alertMsg: 'Task name must be 100 characters or fewer.' },
+                ]
+                taskNameTests.forEach(({ description, value, alertMsg }) => {
+                    test(description, async ({ page }) => {
+                        await testNegativeTaskName({
+                            page: page,
+                            eleId: '#editName',
+                            value: value,
+                            alertMsg: alertMsg
+                        })
+                    });
+                })
+            });
 
-                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
-                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
-                    await page.locator('#editName').fill('');
-
-                    dialogPrompt({ page, msg: 'Task name must not be empty!' })
-
-                    await page.locator('button:has-text("Update Task")').click();
-
-                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
-                    await expect(page.locator('#editName')).toHaveValue('');
-                });
-                // reject task name that contains spaces only 
-                test('Reject task that contains spaces only for task name', async ({ page }) => {
-                    await page.goto(BASE_URL);
-                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
-
-                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
-                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
-                    await page.locator('#editName').fill(' '.repeat(100));
-
-
-                    dialogPrompt({ page, msg: 'Task name must not be empty!' })
-
-                    await page.locator('button:has-text("Update Task")').click();
-
-                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
-                    await expect(page.locator('#editName')).toHaveText('');
-                });
-                // task name exceeds 100 characters
-                test('Task name exceeds 100 characters', async ({ page }) => {
-                    await page.goto(BASE_URL);
-                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
-
-                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
-                    await page.locator('#editName').fill('a'.repeat(200));
-
-                    dialogPrompt({ page, msg: `Task name must be 100 characters or fewer.` })
-
-                    await page.locator('button:has-text("Update Task")').click();
-
-                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
-                    await expect(page.locator('#editName')).toHaveValue('a'.repeat(200));
-                });
+            test.describe('Subject ID Validations', () => {
+                test('Reject task when an academic task has no subject selected', async ({ page }) => {
+                    await testNegativeTaskName({
+                        page: page,
+                        eleId: '#editSubject',
+                        value: '',
+                        alertMsg: 'Error: Academic category requires a subject.',
+                        isSelectOption: true
+                    })
+                })
             })
 
         });
 
         test.describe('Edge Cases', () => {
+            const testEdgeTaskName = async ({
+                page,
+                hasNewName = false,
+                alertMsg = 'Task updated successfully!',
+            }) => {
+                await page.goto(BASE_URL);
+
+                const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+                await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+
+                const newName = '!@$#%^&&*(*)(||?><'
+                await page.locator('#editName').fill(newName);
+
+                dialogPrompt({ page, msg: alertMsg })
+
+                await page.locator('button:has-text("Update Task")').click();
+                await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                const updatedRow = page.locator('#taskTableBody tr', { hasText: newName });
+
+                await expect(updatedRow).toBeVisible();
+                await expect(page.locator('#toast')).toBeVisible()
+                await expect(updatedRow.locator('td').nth(1)).toHaveText(newName); // task name
+                await expect(updatedRow.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                await expect(updatedRow.locator('td').nth(3)).toHaveText('Medium'); // priority
+                await expect(updatedRow.locator('td').nth(4)).toHaveText('Pending'); //status
+                await expect(updatedRow.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
+            }
             test.describe('Task Name', () => {
                 // task name contain special characters
                 test('Successfully update task when task name contains special character', async ({ page }) => {
@@ -451,6 +505,7 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                     await page.locator('button:has-text("Update Task")').click();
+
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                     const updatedRow = page.locator('#taskTableBody tr', { hasText: newName });
@@ -476,9 +531,10 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                     await page.locator('button:has-text("Update Task")').click();
+
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
-                    const updatedRow = page.locator('#taskTableBody tr').filter({ has: page.locator('td:nth-child(2):text-is("a")') });
+                    const updatedRow = page.locator('#taskTableBody tr').filter({ has: page.locator('td:nth-child(2)').getByText('a', { exact: true }) });
 
                     await expect(updatedRow).toBeVisible();
                     await expect(page.locator('#toast')).toBeVisible()
@@ -501,6 +557,7 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                     await page.locator('button:has-text("Update Task")').click();
+
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                     const updatedRow = page.locator('#taskTableBody tr', { hasText: newName });
@@ -551,7 +608,6 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
                     await page.locator('button:has-text("Update Task")').click();
 
-
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
                     await expect(page.locator('#editSubject')).toHaveValue('');
 
@@ -599,6 +655,7 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
                     await page.locator('button:has-text("Update Task")').click();
 
+
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                     await expect(row).toBeVisible();
@@ -623,6 +680,7 @@ test.describe('Task Manager Frontend Tests', () => {
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
                     await page.locator('button:has-text("Update Task")').click();
 
+
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                     await expect(row).toBeVisible();
@@ -642,8 +700,9 @@ test.describe('Task Manager Frontend Tests', () => {
 
                     await page.locator('#editPriority').selectOption('3');
 
-                    await page.locator('button:has-text("Update Task")').click();
                     dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
+
 
                     await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
@@ -656,55 +715,145 @@ test.describe('Task Manager Frontend Tests', () => {
                     await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
                 });
             });
-            // left month and year
-            // test.describe('Category ID', () => {
-            //     // select minimum category ID
-            //     test('Update only category ID to minimum value  (1-5)', async ({ page }) => {
-            //         await page.goto(BASE_URL);
-            //         const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+            test.describe('Status ID', () => {
+                // select minimum status ID
+                test('Update only status ID to minimum value (1-3)', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
 
-            //         await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
 
-            //         await page.locator('#editCategory').selectOption('1');
+                    await page.locator('#editStatus').selectOption('1');
 
-            //         await page.locator('button:has-text("Update Task")').click();
-            //         dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
 
-            //         await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
-            //         await expect(page.locator('#editSubject')).toHaveValue('');
 
-            //         await expect(row).toBeVisible();
-            //         await expect(page.locator('#toast')).toBeVisible()
-            //         await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
-            //         await expect(row.locator('td').nth(2)).toHaveText('Personal'); // category/subject
-            //         await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
-            //         await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
-            //         await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
-            //     })
-            //     // select maximum category ID
-            //     test('Update only category ID to maximum value (1-5)', async ({ page }) => {
-            //         await page.goto(BASE_URL);
-            //         const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
-            //         await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Overdue'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
+                })
+                // select maximum status ID
+                test('Update only status ID to maximum value (1-3)', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
 
-            //         await page.locator('#editCategory').selectOption('5');
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
 
-            //         await page.locator('button:has-text("Update Task")').click();
-            //         dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('#editStatus').selectOption('3');
 
-            //         await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
-            //         await expect(page.locator('#editSubject')).toHaveValue('');
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
 
-            //         await expect(row).toBeVisible();
-            //         await expect(page.locator('#toast')).toBeVisible()
-            //         await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
-            //         await expect(row.locator('td').nth(2)).toHaveText('Entertainment'); // category/subject
-            //         await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
-            //         await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
-            //         await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
-            //     });
-            // });
+
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Completed'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
+                });
+            });
+            test.describe('Month', () => {
+                // select minimum month (Jan)
+                test('Update only month to minimum value  (1-12, Jan-Dec)', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+
+                    await page.locator('#editEndDate').fill('2026-01-01');
+
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
+
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Jan 2026, 11:00'); // due date
+                })
+                // select maximum month (Dec)
+                test('Update only month to maximum value (1-12, Jan-Dec)', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+
+                    await page.locator('#editEndDate').fill('2026-12-01');
+
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Dec 2026, 11:00'); // due date
+                });
+            });
+            test.describe('Year', () => {
+                // select minimum 4 digits year (0001)
+                test('Update only year is at minimum value', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+
+                    await page.locator('#editEndDate').fill('0001-12-01');
+
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
+
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Dec 0001, 11:00'); // due date
+                })
+                // select maximum 4 digits year(9999)
+                test('Update only year is at maximum value', async ({ page }) => {
+                    await page.goto(BASE_URL);
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click()
+
+                    await page.locator('#editEndDate').fill('9999-12-01');
+
+                    dialogPrompt({ page, msg: 'Task updated successfully!' })
+                    await page.locator('button:has-text("Update Task")').click();
+
+                    await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
+
+                    await expect(row).toBeVisible();
+                    await expect(page.locator('#toast')).toBeVisible()
+                    await expect(row.locator('td').nth(1)).toHaveText('ITAD Project Part 1'); // task name
+                    await expect(row.locator('td').nth(2)).toHaveText('ITAD'); // category/subject
+                    await expect(row.locator('td').nth(3)).toHaveText('Medium'); // priority
+                    await expect(row.locator('td').nth(4)).toHaveText('Pending'); //status
+                    await expect(row.locator('td').nth(5)).toHaveText('Dec 9999, 11:00'); // due date
+                });
+            });
 
         });
         test.describe('Error Handling and Exceptions Validations', () => {
@@ -718,6 +867,9 @@ test.describe('Task Manager Frontend Tests', () => {
 
                 await page.goto(BASE_URL);
                 await page.locator('button[restId="t01"]').click();
+                await expect(page.locator('main')).toBeHidden();
+                await expect(page.locator('#serverErrText')).toBeVisible();
+                await expect(page.locator('#serverErrText')).toHaveText("An unexpected error has occured. Please contact your administrator.");
 
             });
         });

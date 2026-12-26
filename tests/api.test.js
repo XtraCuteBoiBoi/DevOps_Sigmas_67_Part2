@@ -270,11 +270,11 @@ describe('API Tests for Edit Task', () => {
                 checkDataIsEqual({ data: res.body.message, dataChecked: 'Value(s) cannot be an empty string! Please enter a value.' })
             });
             // task name length exceeds 100 characters
-            it('should return 404 when task name exceeds 100 characters', async () => {
+            it('should return 400 when task name exceeds 100 characters', async () => {
                 const updatedTask = { ...originalTasks[0], name: 'a'.repeat(200) };
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
-                expect(res.status).toBe(404)
+                expect(res.status).toBe(400)
                 checkDataIsEqual({ data: res.body.message, dataChecked: 'Task name must be 100 characters or fewer.' })
             });
 
