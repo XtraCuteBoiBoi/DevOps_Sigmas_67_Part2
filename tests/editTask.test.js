@@ -682,21 +682,21 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // invalid json structure (missing [] at the front)
-            it('should return 500 when JSON structure is invalid', async () => {
+            it('should return 400 when JSON structure is invalid', async () => {
                 await checkDataWithMockValue({
                     errorValue: '{}',
                     msg: 'Invalid JSON structure'
                 })
             });
             // no data in json file (e.g. file existed but no content inside the file)
-            it('should return 500 when the JSON file is empty', async () => {
+            it('should return 400 when the JSON file is empty', async () => {
                 await checkDataWithMockValue({
                     errorValue: '',
                     msg: 'Empty JSON file'
                 })
             });
             // missing fields (undefined)
-            it('should return 500 when task fields are missing', async () => {
+            it('should return 400 when task fields are missing', async () => {
                 await checkDataWithMockValue({
                     errorValue: JSON.stringify([{ id: 't01' }]),
                     msg: 'Missing data field(s) of a task!'
