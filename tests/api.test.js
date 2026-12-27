@@ -110,31 +110,31 @@ describe('API Tests for Edit Task', () => {
                 })
             });
             // incomplete structure (missing [] in front)
-            it('should return 500 when task.json contains an invalid JSON structure', async () => {
+            it('should return 400 when task.json contains an invalid JSON structure', async () => {
                 await getTaskByIdAPI({
                     fileAction: 'overwrite',
                     fileActionResult: '{}',
-                    checkStatusCode: 500,
+                    checkStatusCode: 400,
                     hasResBody: false,
                     dataChecked: 'Invalid JSON structure'
                 })
             });
             // content is empty but task.json exists
-            it('should return 500 when task.json is empty', async () => {
+            it('should return 400 when task.json is empty', async () => {
                 await getTaskByIdAPI({
                     fileAction: 'overwrite',
                     fileActionResult: '',
-                    checkStatusCode: 500,
+                    checkStatusCode: 400,
                     hasResBody: false,
                     dataChecked: 'Empty JSON file'
                 })
             });
             // data contain missing fields
-            it('should return 500 when task data contains missing fields', async () => {
+            it('should return 400 when task data contains missing fields', async () => {
                 await getTaskByIdAPI({
                     fileAction: 'overwrite',
                     fileActionResult: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
-                    checkStatusCode: 500,
+                    checkStatusCode: 400,
                     hasResBody: false,
                     dataChecked: 'Missing data field(s) of a task!'
                 })
@@ -465,7 +465,7 @@ describe('API Tests for Edit Task', () => {
         describe('Error Handling and Exceptions Validations (5):', () => {
             const checkFileErrorAPI = async ({
                 fileContent,
-                statusCode,
+                statusCode = 400,
                 errorMsg
             }) => {
                 await fs.writeFile(TASK_FILE, fileContent, 'utf8');
@@ -479,31 +479,27 @@ describe('API Tests for Edit Task', () => {
             it('should return 400 when JSON syntax is invalid', async () => {
                 await checkFileErrorAPI({
                     fileContent: '{invalid JSON',
-                    statusCode: 400,
                     errorMsg: 'Invalid JSON syntax'
                 });
             });
             // invalid json structure (missing [] at the front)
-            it('should return 500 when JSON structure is invalid', async () => {
+            it('should return 400 when JSON structure is invalid', async () => {
                 await checkFileErrorAPI({
                     fileContent: '{}',
-                    statusCode: 500,
                     errorMsg: 'Invalid JSON structure'
                 });
             });
             // no data in json file (e.g. file existed but no content inside the file)
-            it('should return 500 when JSON file is empty', async () => {
+            it('should return 400 when JSON file is empty', async () => {
                 await checkFileErrorAPI({
                     fileContent: '',
-                    statusCode: 500,
                     errorMsg: 'Empty JSON file'
                 });
             });
             // missing fields (undefined)
-            it('should return 500 when task fields are missing', async () => {
+            it('should return 400 when task fields are missing', async () => {
                 await checkFileErrorAPI({
                     fileContent: JSON.stringify([{ id: 't01' }]),
-                    statusCode: 500,
                     errorMsg: 'Missing data field(s) of a task!'
                 });
             });

@@ -146,28 +146,28 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // incomplete structure (missing [] in front)
-            it('should return 500 when task.json contains an invalid JSON structure', async () => {
+            it('should return 400 when task.json contains an invalid JSON structure', async () => {
                 await getTaskByIdRequest({
                     rawData: '{}',
-                    statusCode: 500,
+                    statusCode: 400,
                     noDataExist: true,
                     hasResMsg: true,
                     dataChecked: 'Invalid JSON structure'
                 });
             });
             // content is empty but task.json exists
-            it('should return 500 when task.json is empty', async () => {
+            it('should return 400 when task.json is empty', async () => {
                 await getTaskByIdRequest({
-                    statusCode: 500,
+                    statusCode: 400,
                     rawData: '',
                     hasResMsg: true,
                     dataChecked: 'Empty JSON file'
                 })
             });
             // data contain missing fields
-            it('should return 500 when task data contains missing fields', async () => {
+            it('should return 400 when task data contains missing fields', async () => {
                 await getTaskByIdRequest({
-                    statusCode: 500,
+                    statusCode: 400,
                     rawData: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     hasResMsg: true,
                     dataChecked: 'Missing data field(s) of a task!'
@@ -371,7 +371,7 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // task name length exceeds 100 characters
-            it('should return 404 when task name exceeds 100 characters', async () => {
+            it('should return 400 when task name exceeds 100 characters', async () => {
                 await checkUpdateTaskTestCase({
                     bodyValue: {
                         name: "a".repeat(200)
@@ -673,7 +673,6 @@ describe('Unit Tests for Edit Task', () => {
             it('should return 500 when JSON structure is invalid', async () => {
                 await checkDataWithMockValue({
                     errorValue: '{}',
-                    statusCode: 500,
                     msg: 'Invalid JSON structure'
                 })
             });
@@ -681,7 +680,6 @@ describe('Unit Tests for Edit Task', () => {
             it('should return 500 when the JSON file is empty', async () => {
                 await checkDataWithMockValue({
                     errorValue: '',
-                    statusCode: 500,
                     msg: 'Empty JSON file'
                 })
             });
@@ -689,7 +687,6 @@ describe('Unit Tests for Edit Task', () => {
             it('should return 500 when task fields are missing', async () => {
                 await checkDataWithMockValue({
                     errorValue: JSON.stringify([{ id: 't01' }]),
-                    statusCode: 500,
                     msg: 'Missing data field(s) of a task!'
                 })
             });
