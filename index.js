@@ -38,6 +38,7 @@ app.put('/tasks/:id', editTask);
 // DELETE API (delete 1 task) - Jorell (67)
 app.delete('/tasks/:id', deleteTask);
 
+/* istanbul ignore next */
 server = app.listen(PORT, function () {
     const address = server.address();
     const baseUrl = `http://${address.address == "::" ? 'localhost' : address.address}:${address.port}`;
