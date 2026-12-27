@@ -393,6 +393,7 @@ async function getTaskById(taskId) {
 
         return data;
     } catch (error) {
+        alert(error.message)
         console.error('Error:', error);
         // display error text
         displayErrorText(error)
@@ -601,7 +602,7 @@ async function sendUpdatedTask(id, jsonData) {
         }
 
     } catch (error) {
-        alert(error)
+        alert(error.message)
         console.error('Error:', error);
         // display error text
         displayErrorText(error)
