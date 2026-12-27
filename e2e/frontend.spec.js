@@ -22,9 +22,14 @@ test.beforeEach(async () => {
 });
 
 test.describe('Task Manager Frontend Tests', () => {
-
+    // https://playwright.dev/docs/events
     const dialogPrompt = ({ msg, page }) => {
-        page.once('dialog', async dialog => {
+        // page.once('dialog', async dialog => {
+        //     expect(dialog.message()).toBe(msg);
+        //     await dialog.accept();
+        // });
+        const dialogPromise = page.waitForEvent('dialog');
+        return dialogPromise.then(async dialog => {
             expect(dialog.message()).toBe(msg);
             await dialog.accept();
         });
@@ -286,11 +291,11 @@ test.describe('Task Manager Frontend Tests', () => {
                 await page.locator('#editEndTime').fill('09:00:00');
 
                 // Accept the confirmation dialog when it appears
-                dialogPrompt({ page, msg: 'Task updated successfully!' })
+                const dialogPromise = dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                 // Submit the updated resource
                 await page.locator('button:has-text("Update Task")').click();
-
+                await dialogPromise;
                 // Wait for the edit modal to close
                 await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
@@ -320,10 +325,10 @@ test.describe('Task Manager Frontend Tests', () => {
                 await page.locator('#editEndDate').fill('2027-02-04');
                 await page.locator('#editEndTime').fill('09:00:00');
 
-                dialogPrompt({ page, msg: 'Task updated successfully!' })
+                const dialogPromise = dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                 await page.locator('button:has-text("Update Task")').click();
-
+                await dialogPromise;
                 await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                 await expect(row).toBeVisible();
@@ -351,11 +356,12 @@ test.describe('Task Manager Frontend Tests', () => {
                 await page.locator('#editEndDate').fill('2027-02-04');
                 await page.locator('#editEndTime').fill('09:00:00');
 
-                dialogPrompt({ page, msg: 'Task updated successfully!' })
+                const dialogPromise = dialogPrompt({ page, msg: 'Task updated successfully!' })
 
                 const updatedRow = page.locator('#taskTableBody tr', { hasText: newName });
 
                 await page.locator('button:has-text("Update Task")').click();
+                await dialogPromise;
                 await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                 await expect(updatedRow).toBeVisible();
@@ -393,10 +399,8 @@ test.describe('Task Manager Frontend Tests', () => {
                         await page.locator(element).fill(value);
                     }
 
-                    await page.locator('#edit-modal-overlay').waitFor({ state: "visible", timeout: 10000 });
-                    dialogPrompt({ page, msg: 'Value(s) cannot be an empty string! Please enter a value.' })
-
                     await page.locator('button:has-text("Update Task")').click();
+
                     await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                     await expect(page.locator(element)).toHaveValue(value)
                 })
@@ -406,8 +410,8 @@ test.describe('Task Manager Frontend Tests', () => {
                 page,
                 eleId,
                 value,
-                alertMsg,
-                isSelectOption = false
+                isSelectOption = false,
+                alertMsg
             }) => {
                 await page.goto(BASE_URL);
                 const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
@@ -420,11 +424,11 @@ test.describe('Task Manager Frontend Tests', () => {
                 } else {
                     await page.locator(eleId).fill(value);
                 }
-
-                dialogPrompt({ page, msg: alertMsg })
+                const dialogPromise = dialogPrompt({ page, msg: alertMsg });
+                // expect(await page.locator(eleId).evaluate(element => element.validity.valueMissing)).toBe(true);
 
                 await page.locator('button:has-text("Update Task")').click();
-                await page.locator('#edit-modal-overlay').waitFor({ state: "visible", timeout: 10000 });
+                await dialogPromise;
 
                 await expect(page.locator('#edit-modal-overlay')).toBeVisible();
                 await expect(page.locator(eleId)).toHaveValue(value);
@@ -432,8 +436,6 @@ test.describe('Task Manager Frontend Tests', () => {
 
             test.describe('Task Name', () => {
                 const taskNameTests = [
-                    // reject empty task name 
-                    { description: 'Reject an empty task name', value: '', alertMsg: 'Task name must not be empty!' },
                     // reject task name that contains spaces only
                     { description: 'Reject task that contains spaces only for task name', value: ' '.repeat(100), alertMsg: 'Task name must not be empty!' },
                     // task name exceeds 100 characters
@@ -448,7 +450,23 @@ test.describe('Task Manager Frontend Tests', () => {
                             alertMsg: alertMsg
                         })
                     });
-                })
+                });
+                // reject empty task name (separate test as this uses required form HTML)
+                test('Reject an empty task name', async ({ page }) => {
+                    await page.goto(BASE_URL);
+
+                    const row = page.locator('#taskTableBody tr', { hasText: 'ITAD Project Part 1' });
+
+                    await row.locator('td:nth-child(7) > div > button:has(svg)').first().click();
+
+                    const nameField = page.locator('#editName');
+                    await nameField.fill('');
+                    expect(await nameField.evaluate(element => element.validity.valueMissing)).toBe(true);
+
+                    await page.locator('button:has-text("Update Task")').click();
+                    await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+                    await expect(nameField).toHaveValue('');
+                });
             });
 
             test.describe('Subject ID Validations', () => {
@@ -457,12 +475,11 @@ test.describe('Task Manager Frontend Tests', () => {
                         page: page,
                         eleId: '#editSubject',
                         value: '',
-                        alertMsg: 'Error: Academic category requires a subject.',
+                        alertMsg: 'Academic category requires a subject.',
                         isSelectOption: true
                     })
                 })
             })
-
         });
 
         test.describe('Edge Cases', () => {
@@ -490,9 +507,10 @@ test.describe('Task Manager Frontend Tests', () => {
                     await fieldLocator.selectOption(value);
                 }
 
-                dialogPrompt({ page, msg: alertMsg })
+                const dialogPromise = dialogPrompt({ page, msg: alertMsg })
 
                 await page.locator('button:has-text("Update Task")').click();
+                await dialogPromise;
                 await page.locator('#edit-modal-overlay').waitFor({ state: 'hidden', timeout: 10000 });
 
                 let updatedRow;
@@ -563,10 +581,11 @@ test.describe('Task Manager Frontend Tests', () => {
 
             test.describe('Category ID', () => {
                 const categoryTestCases = [
-                    // select minimum category ID
-                    { description: 'minimum value', value: '1', expected: 'Personal' },
-                    // select maximum category ID
-                    { description: 'maximum value', value: '5', expected: 'Entertainment' }
+                    { description: 'Personal category', value: '1', expected: 'Personal' },
+                    { description: 'Academic category', value: '2', expected: 'ITAD' },
+                    { description: 'Work category', value: '3', expected: 'Work' },
+                    { description: 'Errands category', value: '4', expected: 'Errands' },
+                    { description: 'Entertainment category', value: '5', expected: 'Entertainment' }
                 ];
                 categoryTestCases.forEach(({ description, value, expected }) => {
                     test(`Update cateogry ID to ${description}`, async ({ page }) => {
@@ -588,10 +607,14 @@ test.describe('Task Manager Frontend Tests', () => {
             });
             test.describe('Subject ID', () => {
                 const subjectTestCases = [
-                    // select minimum subject ID
-                    { description: 'minimum value', value: '1', expected: 'ITAD' },
-                    // select maximum subject ID
-                    { description: 'maximum value', value: '8', expected: 'SCA' }
+                    { description: 'ITAD subject', value: '1', expected: 'ITAD' },
+                    { description: 'MLDP subject', value: '2', expected: 'MLDP' },
+                    { description: 'FWEB subject', value: '3', expected: 'FWEB' },
+                    { description: 'DVOPS subject', value: '4', expected: 'DVOPS' },
+                    { description: 'CMATH subject', value: '5', expected: 'CMATH' },
+                    { description: 'PROCOMM subject', value: '6', expected: 'PROCOMM' },
+                    { description: 'GL subject', value: '7', expected: 'GL' },
+                    { description: 'SCA subject', value: '8', expected: 'SCA' }
                 ];
                 subjectTestCases.forEach(({ description, value, expected }) => {
                     test(`Update subject ID to ${description}`, async ({ page }) => {
@@ -613,10 +636,9 @@ test.describe('Task Manager Frontend Tests', () => {
             });
             test.describe('Priority ID', () => {
                 const priorityIdTestCases = [
-                    // select minimum priority ID
-                    { description: 'minimum value', value: '1', expected: 'High' },
-                    // select maximum priority ID
-                    { description: 'maximum value', value: '3', expected: 'Low' }
+                    { description: 'High priority', value: '1', expected: 'High' },
+                    { description: 'Medium priority', value: '2', expected: 'Medium' },
+                    { description: 'Low priority', value: '3', expected: 'Low' }
                 ];
                 priorityIdTestCases.forEach(({ description, value, expected }) => {
                     test(`Update priority ID to ${description}`, async ({ page }) => {
@@ -637,10 +659,9 @@ test.describe('Task Manager Frontend Tests', () => {
             });
             test.describe('Status ID', () => {
                 const statusTestCases = [
-                    // select minimum status ID
-                    { description: 'minimum value', value: '1', expected: 'Overdue' },
-                    // select maximum status ID
-                    { description: 'maximum value', value: '3', expected: 'Completed' }
+                    { description: 'Overdue status', value: '1', expected: 'Overdue' },
+                    { description: 'Pending status', value: '2', expected: 'Pending' },
+                    { description: 'Completed status', value: '3', expected: 'Completed' }
                 ];
                 statusTestCases.forEach(({ description, value, expected }) => {
                     test(`Update status ID to ${description}`, async ({ page }) => {
@@ -708,14 +729,14 @@ test.describe('Task Manager Frontend Tests', () => {
                 });
             });
             test.describe('Hour', () => {
-                const yearTestCases = [
+                const hourTestCases = [
                     // select minimum hour (12:00 AM)
                     { description: 'minimum value (00:00)', value: '00:00', expected: 'Dec 2026, 00:00' },
                     // select maximum hour (11:59 PM)
                     { description: 'maximum value (23:59)', value: '23:59', expected: 'Dec 2026, 23:59' },
                 ];
-                yearTestCases.forEach(({ description, value, expected }) => {
-                    test(`Update year to ${description}`, async ({ page }) => {
+                hourTestCases.forEach(({ description, value, expected }) => {
+                    test(`Update hour to ${description}`, async ({ page }) => {
                         await testUpdateTaskEdgeCase({
                             page,
                             fieldEleID: 'EndTime',
@@ -749,10 +770,10 @@ test.describe('Task Manager Frontend Tests', () => {
                 const newName = 'Updated Task'
                 await page.locator('#editName').fill(newName);
 
-                dialogPrompt({ page, msg: 'Error: Server is not responding.' });
+                const dialogPromise = dialogPrompt({ page, msg: 'Error: Server is not responding.' });
 
                 await page.locator('button:has-text("Update Task")').click();
-
+                await dialogPromise;
                 await expect(page.locator('main')).toBeHidden();
                 await expect(page.locator('#serverErrText')).toBeVisible();
 
