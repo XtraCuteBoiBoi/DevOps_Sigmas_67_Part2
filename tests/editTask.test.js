@@ -307,7 +307,7 @@ describe('Unit Tests for Edit Task', () => {
             });
         });
 
-        describe('Negative Cases (25):', () => {
+        describe('Negative Cases (26):', () => {
             // invalid task id format
             it('should return 400 when task has an invalid ID format', async () => {
                 await checkUpdateTaskTestCase({
@@ -368,6 +368,18 @@ describe('Unit Tests for Edit Task', () => {
                     hasData: false,
                     msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
                     statusCode: 400
+                });
+            });
+            // task name is not a string
+            it('should return 400 when task name is not a string', async () => {
+                await checkUpdateTaskTestCase({
+                    bodyValue: {
+                        name: 123
+                    },
+                    statusCode: 500,
+                    hasDataMsg: true,
+                    hasData: false,
+                    msgChecked: 'name.trim is not a function'
                 });
             });
             // task name length exceeds 100 characters

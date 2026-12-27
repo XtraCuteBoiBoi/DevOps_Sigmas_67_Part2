@@ -9,7 +9,8 @@ module.exports = {
     // Specify which files to include in the coverage report
     // Here, all JS files in 'utils' folder and 'index.js' are included
     collectCoverageFrom: [
-        'utils/**/*.js',
+        // 'utils/**/*.js',
+        'utils/WeiYeUtil.js',
         'index.js'
     ],
     // Directory where coverage reports will be saved

@@ -207,7 +207,7 @@ describe('API Tests for Edit Task', () => {
             })
         });
 
-        describe('Negative Cases (25):', () => {
+        describe('Negative Cases (26):', () => {
             // invalid task id format
             it('should return 400 when task has an invalid ID format', async () => {
                 const res = await request(app).put('/tasks/abc').send(updatedTask);
@@ -244,7 +244,6 @@ describe('API Tests for Edit Task', () => {
             taskFields.forEach(({ field, value }) => {
                 it(`should return 400 when ${field} is null`, async () => {
                     const updatedTask = { ...originalTasks[0], [field]: value }
-
                     const res = await request(app).put(apiUrl).send(updatedTask);
 
                     expect(res.status).toBe(400);
@@ -268,6 +267,12 @@ describe('API Tests for Edit Task', () => {
 
                 expect(res.status).toBe(400)
                 checkDataIsEqual({ data: res.body.message, dataChecked: 'Value(s) cannot be an empty string! Please enter a value.' })
+            });
+            // task name not a string
+            it('should return 500 when task name is not a string', async () => {
+                const updatedTask = { ...originalTasks[0], name: 123 };
+                const res = await request(app).put(apiUrl).send(updatedTask);
+                expect(res.status).toBe(500);
             });
             // task name length exceeds 100 characters
             it('should return 400 when task name exceeds 100 characters', async () => {
@@ -460,6 +465,7 @@ describe('API Tests for Edit Task', () => {
                     checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
                 });
             });
+
         });
 
         describe('Error Handling and Exceptions Validations (5):', () => {
