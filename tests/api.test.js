@@ -5,7 +5,7 @@ const path = require('path');
 const TASK_FILE = path.join('utils', 'task.json');
 
 // Close server after all tests complete
-afterAll(() => server.close());
+// afterAll(() => server.close());
 
 // back up current state of task.json (preserve original data first)
 let originalData; // store current data from task.json
@@ -18,6 +18,7 @@ beforeAll(async () => {
 // restore original data after all tests so that any update to the data will not be carried over
 afterAll(async () => {
     await fs.writeFile(TASK_FILE, originalData, 'utf8');
+    server.close()
 });
 
 const checkDataIsEqual = ({ data, dataChecked }) => {
@@ -25,10 +26,15 @@ const checkDataIsEqual = ({ data, dataChecked }) => {
 }
 
 describe('API Tests for Edit Task', () => {
+    describe('GET /', () => {
+        test('GET / should return 200', async () => {
+            const response = await request(app).get('/');
+            expect(response.statusCode).toBe(200);
+        });
+    });
+
     const taskId = 't01';
     const apiUrl = `/tasks/${taskId}`
-
-
 
     // reset task.json before every test
     beforeEach(async () => {
