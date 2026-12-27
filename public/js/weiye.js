@@ -9,29 +9,29 @@ function viewTask() {
     fetch(apiUrl, {
         method: 'GET'
     })
-    .then(async response => {
-        if(!response.ok) {
-            const data = await response.json();
-            throw new Error(data.message || 'Server is not responding.');
-        }
-        return response.json()
-    })
-    .then(data => {
-        if (!Array.isArray(data)) {
-            throw new Error('Invalid JSON structure')
-        } 
-        allTasks = data;
-        remainingTasks = [...data]
-        totalTasks = data.length;
-        // totalTaskValue(data.length)
-        dynamicDisplayTasks(allTasks.slice(0, 5))
-        
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        // display error text
-        displayErrorText(error)
-    });
+        .then(async response => {
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.message || 'Server is not responding.');
+            }
+            return response.json()
+        })
+        .then(data => {
+            if (!Array.isArray(data)) {
+                throw new Error('Invalid JSON structure')
+            }
+            allTasks = data;
+            remainingTasks = [...data]
+            totalTasks = data.length;
+            // totalTaskValue(data.length)
+            dynamicDisplayTasks(allTasks.slice(0, 5))
+
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // display error text
+            displayErrorText(error)
+        });
 }
 // display error text to frontend
 function displayErrorText(err) {
@@ -40,8 +40,14 @@ function displayErrorText(err) {
 
     // make the main content such as tables and search bar to 'hide' mode
     mainEle.style.display = "none";
+    console.log(err)
+    console.log(err.message)
     // insert text in span element
     switch (err.message) {
+        // task not found
+        case 'Task not found.':
+            spanEle.innerText = "Task does not exist in the database.";
+            break;
         // server error
         case 'Error: Server is not responding.':
             spanEle.innerText = "Could not display data due to server error. Please contact your administrator.";
@@ -55,7 +61,7 @@ function displayErrorText(err) {
             spanEle.innerText = "Invalid JSON structure. Please check your task.json file.";
             break;
         // invalid JSON syntax (missing curly braces)
-        case 'Invalid JSON syntax': 
+        case 'Invalid JSON syntax':
             spanEle.innerText = "Invalid JSON syntax. Please check your task.json file."
             break;
         // missing data field(s) of a task
@@ -67,7 +73,7 @@ function displayErrorText(err) {
             spanEle.innerText = "An unexpected error has occured. Please contact your administrator.";
             break;
     };
-    
+
     // make span element to 'appear/show' mode
     spanEle.style.display = "block";
 }
@@ -92,8 +98,8 @@ function dynamicDisplayTasks(tasks) {
     var task = '';
     var iconValue = '';
 
-     // Display txt if no data is created in DB
-    if(allTasks.length < 1) {
+    // Display txt if no data is created in DB
+    if (allTasks.length < 1) {
         tableEle.style.display = "none";
         divEle.innerText = 'No task to display. Create a task to display in here.'
         divEle.style.display = "block"
@@ -103,13 +109,13 @@ function dynamicDisplayTasks(tasks) {
     tableEle.style.display = "block";
     divEle.style.display = "none";
 
-    for(var i = 0; i < tasks.length; i++) {
+    for (var i = 0; i < tasks.length; i++) {
 
         // store the item into a variable
         task = tasks[i]
 
         // check if any fields are missing
-        if(task.id === undefined ||
+        if (task.id === undefined ||
             task.name === undefined ||
             task.categoryId === undefined ||
             task.priorityId === undefined ||
@@ -129,9 +135,9 @@ function dynamicDisplayTasks(tasks) {
         }
 
         totalTaskValue(allTasks.length)
-        
+
         // category conditional 
-        switch (String(task.categoryId)){
+        switch (String(task.categoryId)) {
             // personal
             case '1':
                 iconValue = `
@@ -213,7 +219,7 @@ function dynamicDisplayTasks(tasks) {
         }
 
         // subject conditional
-        switch (String(task.subjectId)){
+        switch (String(task.subjectId)) {
             case '1':
                 subjectValue = 'ITAD';
                 break;
@@ -241,7 +247,7 @@ function dynamicDisplayTasks(tasks) {
         }
 
         // priority conditional
-        switch (String(task.priorityId)){
+        switch (String(task.priorityId)) {
             // high
             case '1':
                 priorityValue = 'High';
@@ -277,7 +283,7 @@ function dynamicDisplayTasks(tasks) {
 
         dueDateFormat = `${task.month} ${task.year}, ${task.hour}`;
         var counter = 0
-    
+
         container += `
             <tr>
                 <td>
@@ -317,7 +323,7 @@ function dynamicDisplayTasks(tasks) {
             </tr>
         `;
 
-        counter+1
+        counter + 1
     }
 
     htmlEle.innerHTML = container;
@@ -325,14 +331,14 @@ function dynamicDisplayTasks(tasks) {
 }
 
 var startIndex = 1;
-var endIndex = 5; 
+var endIndex = 5;
 
 // dynamic display current tasks per page out of total tasks
 function displayDynamicPageNumber() {
     var currentPageEle = document.getElementById('currentDisplayedValue');
     var totalTaskEle = document.getElementById('totalTaskValue');
 
-    if(allTasks.length < 1) {
+    if (allTasks.length < 1) {
         startIndex = 0;
         endIndex = 0
     }
@@ -353,7 +359,7 @@ function prevPage() {
 }
 // next page button
 function nextPage() {
-   if (endIndex < totalTasks) {
+    if (endIndex < totalTasks) {
         startIndex = endIndex + 1;
         endIndex += 5;
 
@@ -371,19 +377,29 @@ let currentTaskId = null;
 
 // get task data by ID
 async function getTaskById(taskId) {
-    var apiUrl = `/tasks/${taskId}`;
+    try {
+        var apiUrl = `/tasks/${taskId}`;
 
-    const response = await fetch(apiUrl, {
-        method: 'GET'
-    })
+        const response = await fetch(apiUrl, {
+            method: 'GET'
+        })
 
-    const data = await response.json();
+        const data = await response.json();
 
-    if(!response.ok) {
-        throw new Error(data.message || 'Server is not responding.');
+        if (!response.ok) {
+
+            throw new Error(data.message || 'Server is not responding.');
+        }
+
+        return data;
+    } catch (error) {
+        alert(error.message)
+        console.error('Error:', error);
+        // display error text
+        displayErrorText(error)
+        throw error
     }
-    
-    return data;
+
 }
 
 // Pre-fill data to the input elements in the modal pop-up
@@ -426,7 +442,7 @@ async function displayDataInModal(btn) {
     // check if the subject value of the task is null
     var subjectContainer = document.getElementById('subject-container');
     // hide subject input if value is null
-    if(task.subjectId === null) {
+    if (task.subjectId === null) {
         subjectContainer.style.display = "none";
     } else {
         subjectContainer.style.display = "flex";
@@ -442,7 +458,7 @@ function showSubjects() {
     var subjectInput = document.getElementById('editSubject');
     var categoryValue = document.getElementById('editCategory').value;
 
-    if(categoryValue === '2') {
+    if (categoryValue === '2') {
         subjectDiv.style.display = "flex";
         subjectInput.required = true;
         subjectInput.disabled = false;
@@ -487,7 +503,7 @@ function closeEditButton() {
 }
 
 // listen to submit button when on clicked
-document.getElementById('editForm').addEventListener("submit", function(event) {
+document.getElementById('editForm').addEventListener("submit", function (event) {
     event.preventDefault();
     updateTask()
 })
@@ -505,13 +521,13 @@ function updateTask() {
     var statusId = document.getElementById('editStatus').value;
     var endDate = document.getElementById('editEndDate').value;
     var endTime = document.getElementById('editEndTime').value;
-
-    if(name.trim() === '') {
+    console.log(endDate)
+    if (name.trim() === '') {
         alert("Task name must not be empty!")
         return;
     }
 
-    if(name.length > 100) {
+    if (name.length > 100) {
         alert(`Task name must be ${maxNameLength} characters or fewer.`);
         return;
     }
@@ -539,7 +555,7 @@ function updateTask() {
     }
 
     // if category is not "Academic", set the subjectId to null to prevent saving the previous subjectId value if any
-    if(categoryId !== '2') {
+    if (categoryId !== '2') {
         subjectId = null;
     }
 
@@ -572,7 +588,7 @@ async function sendUpdatedTask(id, jsonData) {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.message ||'Server is not responding.');
+            throw new Error(data.message || 'Server is not responding.');
         }
 
         if (data.message == "Task updated successfully!") {
@@ -580,13 +596,17 @@ async function sendUpdatedTask(id, jsonData) {
             closeEditTaskModal()
             showUpdatedSuccessNotifcation(data.task.name)
             viewTask();
-            
+
         } else {
             alert("Unable to update task!");
         }
 
-    } catch(error) {
-        console.error(error);
+    } catch (error) {
+        alert(error.message)
+        console.error('Error:', error);
+        // display error text
+        displayErrorText(error)
+        throw error
     }
 }
 

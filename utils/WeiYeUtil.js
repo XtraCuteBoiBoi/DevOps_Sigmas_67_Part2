@@ -83,7 +83,7 @@ async function editTask(req, res) {
 
         // Reference from JorellUtil.js, validateNewTask() function
         if (name.length > 100) {
-            return res.status(404).json({ message: 'Task name must be 100 characters or fewer.' })
+            return res.status(400).json({ message: 'Task name must be 100 characters or fewer.' })
         }
 
         // check if selected 'Academic' but no subject being selected
@@ -160,9 +160,19 @@ function jsonError(res, error) {
     }
     // Invalid JSON syntax such as missing curly braces
     if (error instanceof SyntaxError) {
-        return res.status(400).json({
-            message: 'Invalid JSON syntax'
-        });
+        return res.status(400).json({ message: 'Invalid JSON syntax' });
+    }
+
+    switch (error.message) {
+        // Invalid JSON structure
+        case 'Invalid JSON structure':
+            return res.status(400).json({ message: 'Invalid JSON structure' });
+        // Empty JSON file
+        case 'Empty JSON file':
+            return res.status(400).json({ message: 'Empty JSON file' });
+        // Missing task fields
+        case 'Missing data field(s) of a task!':
+            return res.status(400).json({ message: 'Missing data field(s) of a task!' });
     }
 
     return res.status(500).json({ message: error.message });
