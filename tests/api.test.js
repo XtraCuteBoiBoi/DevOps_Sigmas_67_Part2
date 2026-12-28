@@ -56,6 +56,8 @@ describe('API Tests for Edit Task', () => {
                 await fs.writeFile(TASK_FILE, fileActionResult);
             }
             const res = await request(app).get(url)
+            console.log('es', res.body)
+            console.log('es', res.status)
             expect(res.status).toBe(checkStatusCode)
             expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
         };
@@ -82,7 +84,8 @@ describe('API Tests for Edit Task', () => {
         describe('Edge Cases (2):', () => {
             // if there is only 1 task existed in task.json
             it('should retrieve a task when only one task exists', async () => {
-                await getTaskByIdAPI({ dataChecked: originalTasks[0] })
+                let oneTask = [originalTasks[0]]
+                await getTaskByIdAPI({ dataChecked: oneTask[0] })
             });
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {

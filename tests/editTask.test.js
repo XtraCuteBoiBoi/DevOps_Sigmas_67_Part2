@@ -38,6 +38,29 @@ describe('Unit Tests for Edit Task', () => {
     });
 
     describe('Get Task By ID', () => {
+        const multipleMockData = [
+            {
+                id: "t01",
+                name: "Test Task",
+                categoryId: "1",
+                subjectId: null,
+                priorityId: "1",
+                statusId: "2",
+                month: "Nov",
+                year: "2026",
+                hour: "14:00"
+            },
+            {
+                id: "t02",
+                name: "ITAD Project Part 1",
+                categoryId: "2",
+                subjectId: "1",
+                priorityId: "2",
+                statusId: "2",
+                month: "Dec",
+                year: "2026",
+                hour: "11:00"
+            }]
         const getTaskByIdRequest = async ({
             idValue = "t01",
             statusCode = 200,
@@ -70,7 +93,7 @@ describe('Unit Tests for Edit Task', () => {
         describe('Positive Cases (1):', () => {
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
-                await getTaskByIdRequest({ dataChecked: mockData.find(task => String(task.id) === "t01") })
+                await getTaskByIdRequest({ dataChecked: multipleMockData.find(task => String(task.id) === "t01") })
             });
         });
         describe('Negative Cases (1):', () => {
@@ -86,29 +109,6 @@ describe('Unit Tests for Edit Task', () => {
         });
 
         describe('Edge Cases (2):', () => {
-            const multipleMockData = [
-                {
-                    id: "t01",
-                    name: "FWEB Project Proposal",
-                    categoryId: "1",
-                    subjectId: null,
-                    priorityId: "1",
-                    statusId: "2",
-                    month: "Nov",
-                    year: "2026",
-                    hour: "14:00"
-                },
-                {
-                    id: "t02",
-                    name: "ITAD Project Part 1",
-                    categoryId: "2",
-                    subjectId: "1",
-                    priorityId: "2",
-                    statusId: "2",
-                    month: "Dec",
-                    year: "2026",
-                    hour: "11:00"
-                }]
             // only 1 task exists in task.json
             it('should retrieve a task when only one task exists', async () => {
                 await getTaskByIdRequest({ idValue: 't01', dataChecked: mockData[0] })
