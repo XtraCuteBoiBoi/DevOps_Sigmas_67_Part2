@@ -421,6 +421,20 @@ describe('API Tests for Edit Task', () => {
                 expect(res.status).toBe(404)
                 checkDataIsEqual({ data: res.body.message, dataChecked: 'Task not found.' })
             })
+
+            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
+            // update the first and last task in the task list
+            taskPositions.forEach(({ name, index }) => {
+                it(`should successfully update the ${name} task in the task list`, async () => {
+                    const task = originalTasks[index === -1 ? originalTasks.length - 1 : index];
+                    const updatedTask = { ...task, name: 'Updated task' };
+                    const res = await request(app).put(`/tasks/${task.id}`).send(updatedTask);
+
+                    expect(res.status).toBe(200);
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' });
+                    checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
+                });
+            });
             const taskFields = [
                 // update task when task name contains contain special characters
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: "contains special characters" },
@@ -455,7 +469,7 @@ describe('API Tests for Edit Task', () => {
                 // update task when year is at 9999 (max value)
                 { fieldName: 'year', field: 'year', value: '9999', description: "is at maximum four-digit year" },
             ];
-
+            // fields boundary validations
             taskFields.forEach(({ fieldName, field, value, description, statusCode = 200 }) => {
                 describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
                     it(`should successfully update task when ${fieldName} ${description}`, async () => {
@@ -469,21 +483,6 @@ describe('API Tests for Edit Task', () => {
                 })
 
             });
-
-            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
-
-            taskPositions.forEach(({ name, index }) => {
-                it(`should successfully update the ${name} task in the task list`, async () => {
-                    const task = originalTasks[index === -1 ? originalTasks.length - 1 : index];
-                    const updatedTask = { ...task, name: 'Updated task' };
-                    const res = await request(app).put(`/tasks/${task.id}`).send(updatedTask);
-
-                    expect(res.status).toBe(200);
-                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' });
-                    checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
-                });
-            });
-
         });
 
         describe('Error Handling and Exceptions Validations (5):', () => {

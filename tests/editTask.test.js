@@ -603,6 +603,23 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
 
+            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
+            // update the first and last task in the task list
+            taskPositions.forEach(({ name, index }) => {
+                it(`should successfully update the ${name} task in the task list`, async () => {
+                    const multipleMockData = [mockData[0], { ...mockData[0], id: 't02', name: 'Test2 Task' }];
+                    const updatedTask = { ...multipleMockData[index < 0 ? 1 : index], name: 'Updated task' };
+
+                    await checkUpdateTaskTestCase({
+                        data: multipleMockData,
+                        idValue: updatedTask.id,
+                        bodyValue: updatedTask,
+                        hasDataMsg: true,
+                        dataChecked: updatedTask
+                    });
+                });
+            });
+
             const taskFields = [
                 // task name
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: 'contains special characters' },
@@ -628,7 +645,7 @@ describe('Unit Tests for Edit Task', () => {
                 { fieldName: 'year', field: 'year', value: '0000', description: 'is at minimum four-digit year' },
                 { fieldName: 'year', field: 'year', value: '9999', description: 'is at maximum four-digit year' }
             ];
-
+            // fields boundary validations
             taskFields.forEach(({ fieldName, field, value, description }) => {
                 describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
                     it(`should successfully update task when ${fieldName} ${description}`, async () => {
@@ -641,23 +658,7 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
 
-            // Task positions
-            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
 
-            taskPositions.forEach(({ name, index }) => {
-                it(`should successfully update the ${name} task in the task list`, async () => {
-                    const multipleMockData = [mockData[0], { ...mockData[0], id: 't02', name: 'Test2 Task' }];
-                    const updatedTask = { ...multipleMockData[index < 0 ? 1 : index], name: 'Updated task' };
-
-                    await checkUpdateTaskTestCase({
-                        data: multipleMockData,
-                        idValue: updatedTask.id,
-                        bodyValue: updatedTask,
-                        hasDataMsg: true,
-                        dataChecked: updatedTask
-                    });
-                });
-            });
         })
 
         describe('Error Handling and Exceptions Validations (5):', () => {
