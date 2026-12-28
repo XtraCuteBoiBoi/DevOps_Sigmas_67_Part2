@@ -182,7 +182,7 @@ describe('API Tests for Edit Task', () => {
                 checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
             });
             // update task when an academic category is selected with assigned subject
-            it('should successfully update a task when changing to Academic category with a subject', async () => {
+            it('should successfully update a task from non-Academic to Academic category with a subject', async () => {
                 const updatedCategoryTask = { ...originalTasks[0], categoryId: '2', subjectId: '3' };
                 const res = await request(app).put(apiUrl).send(updatedCategoryTask);
 
@@ -216,80 +216,90 @@ describe('API Tests for Edit Task', () => {
         });
 
         describe('Negative Cases (26):', () => {
-            // invalid task id format
-            it('should return 400 when task has an invalid ID format', async () => {
-                const res = await request(app).put('/tasks/abc').send(updatedTask);
-
-                expect(res.status).toBe(400);
-                checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.' })
-            });
-            // task does not exist in task.json
-            it('should return 404 when task does not exist', async () => {
-                const updatedTask = {
-                    name: 'Updated API',
-                    categoryId: "2",
-                    subjectId: "3",
-                    priorityId: "3",
-                    statusId: "3",
-                    month: "Dec",
-                    year: "2026",
-                    hour: "22:00"
-                };
-                const res = await request(app).put(`/tasks/t200`).send(updatedTask);
-
-                expect(res.status).toBe(404);
-                checkDataIsEqual(res.body.message, 'Task not found.')
-            })
-            const taskFields = [
-                { field: 'name', value: null },
-                { field: 'categoryId', value: null },
-                { field: 'priorityId', value: null },
-                { field: 'statusId', value: null },
-                { field: 'month', value: null },
-                { field: 'year', value: null },
-                { field: 'hour', value: null }];
-            // submitting a form with null values
-            taskFields.forEach(({ field, value }) => {
-                it(`should return 400 when ${field} is null`, async () => {
-                    const updatedTask = { ...originalTasks[0], [field]: value }
-                    const res = await request(app).put(apiUrl).send(updatedTask);
+            describe('Invalid ID format and Non-Existent ID', () => {
+                // invalid task id format
+                it('should return 400 when task has an invalid ID format', async () => {
+                    const res = await request(app).put('/tasks/abc').send(updatedTask);
 
                     expect(res.status).toBe(400);
-                    checkDataIsEqual(res.body.message, 'Invalid value. The value cannot be null.')
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.' })
                 });
-            });
-            // empty field values are submitted
-            it('should return 400 when required fields contain empty strings', async () => {
-                const updatedTask = {
-                    ...originalTasks[0],
-                    name: '',
-                    categoryId: '',
-                    subjectId: '',
-                    priorityId: '',
-                    statusId: '',
-                    month: '',
-                    year: '',
-                    hour: ''
-                };
-                const res = await request(app).put(apiUrl).send(updatedTask);
+                // task does not exist in task.json
+                it('should return 404 when task does not exist', async () => {
+                    const updatedTask = {
+                        name: 'Updated API',
+                        categoryId: "2",
+                        subjectId: "3",
+                        priorityId: "3",
+                        statusId: "3",
+                        month: "Dec",
+                        year: "2026",
+                        hour: "22:00"
+                    };
+                    const res = await request(app).put(`/tasks/t200`).send(updatedTask);
 
-                expect(res.status).toBe(400)
-                checkDataIsEqual({ data: res.body.message, dataChecked: 'Value(s) cannot be an empty string! Please enter a value.' })
-            });
-            // task name not a string
-            it('should return 500 when task name is not a string', async () => {
-                const updatedTask = { ...originalTasks[0], name: 123 };
-                const res = await request(app).put(apiUrl).send(updatedTask);
-                expect(res.status).toBe(500);
-            });
-            // task name length exceeds 100 characters
-            it('should return 400 when task name exceeds 100 characters', async () => {
-                const updatedTask = { ...originalTasks[0], name: 'a'.repeat(200) };
-                const res = await request(app).put(apiUrl).send(updatedTask);
+                    expect(res.status).toBe(404);
+                    checkDataIsEqual(res.body.message, 'Task not found.')
+                })
+            })
 
-                expect(res.status).toBe(400)
-                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task name must be 100 characters or fewer.' })
-            });
+            describe('Missing and Empty fields', () => {
+                const taskFields = [
+                    { field: 'name', value: null },
+                    { field: 'categoryId', value: null },
+                    { field: 'priorityId', value: null },
+                    { field: 'statusId', value: null },
+                    { field: 'month', value: null },
+                    { field: 'year', value: null },
+                    { field: 'hour', value: null }];
+                // submitting a form with null values
+                taskFields.forEach(({ field, value }) => {
+                    it(`should return 400 when ${field} is null`, async () => {
+                        const updatedTask = { ...originalTasks[0], [field]: value }
+                        const res = await request(app).put(apiUrl).send(updatedTask);
+
+                        expect(res.status).toBe(400);
+                        checkDataIsEqual(res.body.message, 'Invalid value. The value cannot be null.')
+                    });
+                });
+                // empty field values are submitted
+                it('should return 400 when required fields contain empty strings', async () => {
+                    const updatedTask = {
+                        ...originalTasks[0],
+                        name: '',
+                        categoryId: '',
+                        subjectId: '',
+                        priorityId: '',
+                        statusId: '',
+                        month: '',
+                        year: '',
+                        hour: ''
+                    };
+                    const res = await request(app).put(apiUrl).send(updatedTask);
+
+                    expect(res.status).toBe(400)
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Value(s) cannot be an empty string! Please enter a value.' })
+                });
+            })
+
+
+
+            describe('Task Name', () => {
+                // task name not a string
+                it('should return 500 when task name is not a string', async () => {
+                    const updatedTask = { ...originalTasks[0], name: 123 };
+                    const res = await request(app).put(apiUrl).send(updatedTask);
+                    expect(res.status).toBe(500);
+                });
+                // task name length exceeds 100 characters
+                it('should return 400 when task name exceeds 100 characters', async () => {
+                    const updatedTask = { ...originalTasks[0], name: 'a'.repeat(200) };
+                    const res = await request(app).put(apiUrl).send(updatedTask);
+
+                    expect(res.status).toBe(400)
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task name must be 100 characters or fewer.' })
+                });
+            })
 
             const checkInvalidDropdownValues = ({
                 field,

@@ -185,7 +185,7 @@ describe('Unit Tests for Edit Task', () => {
         dataChecked = '',
         hasDataMsg = false,
         hasData = true,
-        savedDataChecked = false,
+        savedDataChecked = null,
     }) => {
         setUpMockData(data);
 
@@ -203,7 +203,7 @@ describe('Unit Tests for Edit Task', () => {
         if (hasData) {
             checkDataIsEqual(response.task, dataChecked)
         }
-        if (savedDataChecked) {
+        if (savedDataChecked !== null) {
             const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
             checkDataIsEqual(savedData, savedDataChecked);
         }
@@ -258,7 +258,7 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // update task when an academic category is selected with assigned subject
-            it('should successfully update a task when changing to Academic category with a subject', async () => {
+            it('should successfully update a task from non-Academic to Academic category with a subject', async () => {
                 const updatedCategoryTask = {
                     ...mockData[0],
                     categoryId: "2",
@@ -308,92 +308,100 @@ describe('Unit Tests for Edit Task', () => {
         });
 
         describe('Negative Cases (26):', () => {
-            // invalid task id format
-            it('should return 400 when task has an invalid ID format', async () => {
-                await checkUpdateTaskTestCase({
-                    idValue: 'jorellss',
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.',
-                    statusCode: 400
+            describe('Invalid ID format and Non-Existent ID', () => {
+                // invalid task id format
+                it('should return 400 when task has an invalid ID format', async () => {
+                    await checkUpdateTaskTestCase({
+                        idValue: 'jorellss',
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.',
+                        statusCode: 400
+                    });
                 });
-            });
-            // task does not exist in task.json
-            it('should return 404 when task does not exist', async () => {
-                await checkUpdateTaskTestCase({
-                    idValue: 't200',
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Task not found.',
-                    statusCode: 404,
+                // task does not exist in task.json
+                it('should return 404 when task does not exist', async () => {
+                    await checkUpdateTaskTestCase({
+                        idValue: 't200',
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Task not found.',
+                        statusCode: 404,
+                    });
                 });
-            });
-            const requiredFields = [
-                'name',
-                'categoryId',
-                'priorityId',
-                'statusId',
-                'month',
-                'year',
-                'hour'
-            ];
-            // submitting a form with null values
-            requiredFields.forEach((field) => {
-                it(`should return 400 when ${field} is null`, async () => {
+            })
+
+            describe('Missing and Empty fields', () => {
+                const requiredFields = [
+                    'name',
+                    'categoryId',
+                    'priorityId',
+                    'statusId',
+                    'month',
+                    'year',
+                    'hour'
+                ];
+                // submitting a form with null values
+                requiredFields.forEach((field) => {
+                    it(`should return 400 when ${field} is null`, async () => {
+                        await checkUpdateTaskTestCase({
+                            bodyValue: {
+                                // use value as property name
+                                [field]: null
+                            },
+                            hasDataMsg: true,
+                            hasData: false,
+                            msgChecked: 'Invalid value. The value cannot be null.',
+                            statusCode: 400
+                        });
+                    });
+                })
+                // empty field values are submitted
+                it('should return 400 when required fields contain empty strings', async () => {
                     await checkUpdateTaskTestCase({
                         bodyValue: {
-                            // use value as property name
-                            [field]: null
+                            name: "",
+                            categoryId: "",
+                            priorityId: "",
+                            statusId: "",
+                            month: "",
+                            year: "",
+                            hour: "",
                         },
                         hasDataMsg: true,
                         hasData: false,
-                        msgChecked: 'Invalid value. The value cannot be null.',
+                        msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
                         statusCode: 400
                     });
                 });
             })
-            // empty field values are submitted
-            it('should return 400 when required fields contain empty strings', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: "",
-                        categoryId: "",
-                        priorityId: "",
-                        statusId: "",
-                        month: "",
-                        year: "",
-                        hour: "",
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
-                    statusCode: 400
+
+            describe('Task Name', () => {
+                // task name is not a string
+                it('should return 500 when task name is not a string', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: {
+                            name: 123
+                        },
+                        statusCode: 500,
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'name.trim is not a function'
+                    });
                 });
-            });
-            // task name is not a string
-            it('should return 400 when task name is not a string', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: 123
-                    },
-                    statusCode: 500,
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'name.trim is not a function'
+                // task name length exceeds 100 characters
+                it('should return 400 when task name exceeds 100 characters', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: {
+                            name: "a".repeat(200)
+                        },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Task name must be 100 characters or fewer.',
+                        statusCode: 400
+                    });
                 });
-            });
-            // task name length exceeds 100 characters
-            it('should return 400 when task name exceeds 100 characters', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: "a".repeat(200)
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Task name must be 100 characters or fewer.',
-                    statusCode: 400
-                });
-            });
+            })
 
             describe('Category ID Validations', () => {
                 // category ID below allowed range
