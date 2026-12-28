@@ -84,7 +84,7 @@ describe('API Tests for Edit Task', () => {
             // if there is only 1 task existed in task.json
             it('should retrieve a task when only one task exists', async () => {
                 let oneTask = [originalTasks[0]]
-                await getTaskByIdAPI({ dataChecked: oneTask[0] })
+                await getTaskByIdAPI({ dataChecked: oneTask[0], fileAction: 'overwrite', fileActionResult: JSON.stringify(oneTask), url: `/tasks/${oneTask[0].id}`, })
             });
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {

@@ -93,7 +93,7 @@ describe('Unit Tests for Edit Task', () => {
         describe('Positive Cases (1):', () => {
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
-                await getTaskByIdRequest({ dataChecked: multipleMockData.find(task => String(task.id) === "t01") })
+                await getTaskByIdRequest({ dataChecked: multipleMockData.find(task => String(task.id) === "t01"), data: multipleMockData })
             });
         });
         describe('Negative Cases (1):', () => {
