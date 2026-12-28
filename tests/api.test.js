@@ -62,6 +62,11 @@ describe('API Tests for Edit Task', () => {
         };
 
         describe('Positive Cases (1):', () => {
+            // if there is only 1 task existed in task.json
+            it('should retrieve a task when only one task exists', async () => {
+                let oneTask = [originalTasks[0]]
+                await getTaskByIdAPI({ dataChecked: oneTask[0], fileAction: 'overwrite', fileActionResult: JSON.stringify(oneTask), url: `/tasks/${oneTask[0].id}`, })
+            });
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
                 await getTaskByIdAPI({ dataChecked: originalTasks[0] })
@@ -81,11 +86,6 @@ describe('API Tests for Edit Task', () => {
         })
 
         describe('Edge Cases (2):', () => {
-            // if there is only 1 task existed in task.json
-            it('should retrieve a task when only one task exists', async () => {
-                let oneTask = [originalTasks[0]]
-                await getTaskByIdAPI({ dataChecked: oneTask[0], fileAction: 'overwrite', fileActionResult: JSON.stringify(oneTask), url: `/tasks/${oneTask[0].id}`, })
-            });
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = originalTasks[originalTasks.length - 1];
