@@ -56,8 +56,7 @@ describe('API Tests for Edit Task', () => {
                 await fs.writeFile(TASK_FILE, fileActionResult);
             }
             const res = await request(app).get(url)
-            console.log('es', res.body)
-            console.log('es', res.status)
+
             expect(res.status).toBe(checkStatusCode)
             expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
         };
