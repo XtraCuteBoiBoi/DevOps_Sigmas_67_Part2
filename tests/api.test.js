@@ -438,7 +438,7 @@ describe('API Tests for Edit Task', () => {
             const taskFields = [
                 // update task when task name contains contain special characters
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: "contains special characters" },
-                // update task when task name contains contain spaces 
+                // update task when task name contains contain spaces between each word
                 { fieldName: 'task name', field: 'name', value: 'Donald Trump Space X', description: "contains spaces between each word" },
                 // update task when task name contains exactly 1 character1 (test at the min limit)
                 { fieldName: 'task name', field: 'name', value: 'a', description: "contains exactly 1 character" },
@@ -522,7 +522,7 @@ describe('API Tests for Edit Task', () => {
             // missing fields (undefined)
             it('should return 400 when task fields are missing', async () => {
                 await checkFileErrorAPI({
-                    fileContent: JSON.stringify([{ id: 't01' }]),
+                    fileContent: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     errorMsg: 'Missing data field(s) of a task!'
                 });
             });

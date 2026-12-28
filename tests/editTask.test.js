@@ -707,7 +707,7 @@ describe('Unit Tests for Edit Task', () => {
             // missing fields (undefined)
             it('should return 400 when task fields are missing', async () => {
                 await checkDataWithMockValue({
-                    errorValue: JSON.stringify([{ id: 't01' }]),
+                    errorValue: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     msg: 'Missing data field(s) of a task!'
                 })
             });
