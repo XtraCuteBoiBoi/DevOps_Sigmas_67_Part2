@@ -90,7 +90,7 @@ describe('Unit Tests for Edit Task', () => {
             expect(res.status).toHaveBeenCalledWith(statusCode);
             expect(hasResMsg ? response.message : response).toEqual(dataChecked)
         }
-        describe('Positive Cases (1):', () => {
+        describe('Positive Cases (2):', () => {
             // only 1 task exists in task.json
             it('should retrieve a task when only one task exists', async () => {
                 await getTaskByIdRequest({ idValue: 't01', dataChecked: mockData[0] })
@@ -112,7 +112,7 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
 
-        describe('Edge Cases (2):', () => {
+        describe('Edge Cases (1):', () => {
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = multipleMockData[multipleMockData.length - 1];

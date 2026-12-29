@@ -61,7 +61,7 @@ describe('API Tests for Edit Task', () => {
             expect(hasResBody ? res.body : res.body.message).toEqual(dataChecked)
         };
 
-        describe('Positive Cases (1):', () => {
+        describe('Positive Cases (2):', () => {
             // if there is only 1 task existed in task.json
             it('should retrieve a task when only one task exists', async () => {
                 let oneTask = [originalTasks[0]]
@@ -85,7 +85,7 @@ describe('API Tests for Edit Task', () => {
             });
         })
 
-        describe('Edge Cases (2):', () => {
+        describe('Edge Cases (1):', () => {
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = originalTasks[originalTasks.length - 1];
