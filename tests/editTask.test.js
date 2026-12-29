@@ -125,17 +125,6 @@ describe('Unit Tests for Edit Task', () => {
         })
 
         describe('Error Handling and Exceptions Validations (5):', () => {
-            // return empty array if task.json file does not exist
-            it('should return an empty array when task.json does not exist', async () => {
-                const error = new Error('File not found');
-                error.code = 'ENOENT';
-
-                await getTaskByIdRequest({
-                    rawData: error,
-                    isRejectedValue: true,
-                    dataChecked: []
-                })
-            });
             // invalid JSON syntax (missing curly braces)
             it('should return 400 when task.json contains invalid JSON syntax', async () => {
                 await getTaskByIdRequest({
@@ -171,6 +160,17 @@ describe('Unit Tests for Edit Task', () => {
                     rawData: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     hasResMsg: true,
                     dataChecked: 'Missing data field(s) of a task!'
+                })
+            });
+            // return empty array if task.json file does not exist
+            it('should return an empty array when task.json does not exist', async () => {
+                const error = new Error('File not found');
+                error.code = 'ENOENT';
+
+                await getTaskByIdRequest({
+                    rawData: error,
+                    isRejectedValue: true,
+                    dataChecked: []
                 })
             });
         })
@@ -698,7 +698,7 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // no data in json file (e.g. file existed but no content inside the file)
-            it('should return 400 when the JSON file is empty', async () => {
+            it('should return 400 when JSON file is empty', async () => {
                 await checkDataWithMockValue({
                     errorValue: '',
                     msg: 'Empty JSON file'

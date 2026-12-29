@@ -97,16 +97,6 @@ describe('API Tests for Edit Task', () => {
         });
 
         describe('Error Handling and Exceptions Validations (5):', () => {
-            // return empty array if task.json file does not exist
-            it('should return an empty array when task.json does not exist', async () => {
-                await getTaskByIdAPI({
-                    fileAction: 'rename',
-                    fileActionResult: `${TASK_FILE}.backup`,
-                    dataChecked: []
-                })
-                // restore task.json.backup to task.json
-                await fs.rename(`${TASK_FILE}.backup`, TASK_FILE);
-            });
             // invalid JSON syntax (missing curly braces)
             it('should return 400 when task.json contains invalid JSON syntax', async () => {
                 await getTaskByIdAPI({
@@ -147,6 +137,16 @@ describe('API Tests for Edit Task', () => {
                     dataChecked: 'Missing data field(s) of a task!'
                 })
             });
+            // return empty array if task.json file does not exist
+            it('should return an empty array when task.json does not exist', async () => {
+                await getTaskByIdAPI({
+                    fileAction: 'rename',
+                    fileActionResult: `${TASK_FILE}.backup`,
+                    dataChecked: []
+                })
+                // restore task.json.backup to task.json
+                await fs.rename(`${TASK_FILE}.backup`, TASK_FILE);
+            });
         })
     });
 
@@ -166,6 +166,7 @@ describe('API Tests for Edit Task', () => {
         describe('Positive Cases (11):', () => {
             // update task that has 1 task exist in task.json
             it('should update the task when only one task exists', async () => {
+                await fs.writeFile(TASK_FILE, JSON.stringify([originalTasks[0]]), 'utf8');
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
                 expect(res.status).toBe(200);
@@ -478,7 +479,7 @@ describe('API Tests for Edit Task', () => {
 
                         expect(res.status).toBe(statusCode)
                         checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
-                        checkDataIsEqual({ data: res.body.task, dataChecked: res.body.task })
+                        checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
                     });
                 })
 
