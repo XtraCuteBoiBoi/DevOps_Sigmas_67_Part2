@@ -22,10 +22,10 @@ module.exports = {
     // Tests will fail if coverage falls below these percentages
     coverageThreshold: {
         global: {
-            branches: 80, // minimum 80% of conditional branches covered
-            functions: 80, // minimum 80% of functions covered
-            lines: 80, // minimum 80% of lines covered
-            statements: 80, // minimum 80% of statements covered
+            branches: 90, // minimum 80% of conditional branches covered
+            functions: 90, // minimum 80% of functions covered
+            lines: 90, // minimum 80% of lines covered
+            statements: 90, // minimum 80% of statements covered
         },
     },
 };
