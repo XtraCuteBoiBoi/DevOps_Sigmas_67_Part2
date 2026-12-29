@@ -650,9 +650,9 @@ describe('Unit Tests for Edit Task', () => {
                 describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
                     it(`should successfully update task when ${fieldName} ${description}`, async () => {
                         await checkEdgeCaseTest({
-                            bodyValue: {
-                                [field]: value
-                            }
+                            bodyValue: field === 'subjectId'
+                                ? { [field]: value, categoryId: '2' }
+                                : { [field]: value }
                         });
                     });
                 });
