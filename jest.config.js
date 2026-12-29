@@ -3,7 +3,10 @@ module.exports = {
     testEnvironment: 'node',
     // Define the pattern for test files
     // Jest will look for files ending with .test.js inside any 'tests' folder
-    testMatch: ['**/tests/**/*.test.js'],
+    testMatch: [
+        '**/tests/**/*.test.js',
+        '**/selenium/**/*.test.js'
+    ],
     // Enable code coverage collection
     collectCoverage: true,
     // Specify which files to include in the coverage report
