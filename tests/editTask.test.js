@@ -386,7 +386,7 @@ describe('Unit Tests for Edit Task', () => {
                         statusCode: 500,
                         hasDataMsg: true,
                         hasData: false,
-                        msgChecked: 'name.trim is not a function'
+                        msgChecked: 'Task name must be a string.'
                     });
                 });
                 // task name length exceeds 100 characters

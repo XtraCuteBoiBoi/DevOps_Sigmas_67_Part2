@@ -81,6 +81,10 @@ async function editTask(req, res) {
             return res.status(400).json({ message: 'Invalid value. The value cannot be null.' })
         };
 
+        if (typeof name !== 'string') {
+            throw new Error('Task name must be a string.');
+        }
+
         // Reference from JorellUtil.js, validateNewTask() function
         if (name.length > 100) {
             return res.status(400).json({ message: 'Task name must be 100 characters or fewer.' })

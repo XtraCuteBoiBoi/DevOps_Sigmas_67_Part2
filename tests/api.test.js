@@ -175,12 +175,20 @@ describe('API Tests for Edit Task', () => {
             })
             // update correct task when multiple tasks exist in task.json
             it('should update the correct task when multiple tasks exist', async () => {
-                const updatedMultiTasks = { ...originalTasks[0], ...updatedTask }
+                const updatedMultiTasks = { ...originalTasks[0], ...updatedTask };
+                const remainingTasks = originalTasks.filter((task) => task.id !== updatedMultiTasks.id);
+
                 const res = await request(app).put(apiUrl).send(updatedMultiTasks);
 
                 expect(res.status).toBe(200);
                 checkDataIsEqual(res.body.message, 'Task updated successfully!')
-                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
+                checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
+
+                const updatedTaskList = JSON.parse(await fs.readFile(TASK_FILE, 'utf8'));
+                const currentRemainingTasks = updatedTaskList.filter((task) => task.id !== updatedMultiTasks.id)
+
+                checkDataIsEqual({ data: currentRemainingTasks, dataChecked: remainingTasks })
+
             });
             // update task when an academic category is selected with assigned subject
             it('should successfully update a task from non-Academic to Academic category with a subject', async () => {
@@ -291,6 +299,7 @@ describe('API Tests for Edit Task', () => {
                     const updatedTask = { ...originalTasks[0], name: 123 };
                     const res = await request(app).put(apiUrl).send(updatedTask);
                     expect(res.status).toBe(500);
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task name must be a string.' })
                 });
                 // task name length exceeds 100 characters
                 it('should return 400 when task name exceeds 100 characters', async () => {
