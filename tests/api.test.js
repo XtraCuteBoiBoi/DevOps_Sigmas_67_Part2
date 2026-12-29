@@ -170,7 +170,7 @@ describe('API Tests for Edit Task', () => {
                 const res = await request(app).put(apiUrl).send(updatedTask);
 
                 expect(res.status).toBe(200);
-                checkDataIsEqual(res.body.message, 'Task updated successfully!')
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
                 checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
             })
             // update correct task when multiple tasks exist in task.json
@@ -181,7 +181,7 @@ describe('API Tests for Edit Task', () => {
                 const res = await request(app).put(apiUrl).send(updatedMultiTasks);
 
                 expect(res.status).toBe(200);
-                checkDataIsEqual(res.body.message, 'Task updated successfully!')
+                checkDataIsEqual({ data: res.body.message, dataChecked: 'Task updated successfully!' })
                 checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask });
 
                 const updatedTaskList = JSON.parse(await fs.readFile(TASK_FILE, 'utf8'));
@@ -248,7 +248,7 @@ describe('API Tests for Edit Task', () => {
                     const res = await request(app).put(`/tasks/t200`).send(updatedTask);
 
                     expect(res.status).toBe(404);
-                    checkDataIsEqual(res.body.message, 'Task not found.')
+                    checkDataIsEqual({ data: res.body.message, dataChecked: 'Task not found.' })
                 })
             })
 
@@ -268,7 +268,7 @@ describe('API Tests for Edit Task', () => {
                         const res = await request(app).put(apiUrl).send(updatedTask);
 
                         expect(res.status).toBe(400);
-                        checkDataIsEqual(res.body.message, 'Invalid value. The value cannot be null.')
+                        checkDataIsEqual({ data: res.body.message, dataChecked: 'Invalid value. The value cannot be null.' })
                     });
                 });
                 // empty field values are submitted
@@ -484,6 +484,9 @@ describe('API Tests for Edit Task', () => {
                 describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
                     it(`should successfully update task when ${fieldName} ${description}`, async () => {
                         const updatedTask = { ...originalTasks[0], [field]: value };
+                        if (fieldName === 'subject ID') {
+                            updatedTask.categoryId = "2"
+                        }
                         const res = await request(app).put(apiUrl).send(updatedTask);
 
                         expect(res.status).toBe(statusCode)
@@ -491,7 +494,6 @@ describe('API Tests for Edit Task', () => {
                         checkDataIsEqual({ data: res.body.task, dataChecked: updatedTask })
                     });
                 })
-
             });
         });
 
