@@ -162,3 +162,9 @@ vite.config.ts.timestamp-*
 /playwright/.auth/
 playwright-report/index.html
 test-results/.last-run.json
+
+# stryker temp files
+.stryker-tmp
+
+#stryker report
+/reports
