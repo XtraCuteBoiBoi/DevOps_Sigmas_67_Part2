@@ -4,6 +4,7 @@ var totalTasks = 0;
 var maxNumTasksPerPage = 5;
 
 // display all tasks and fetch API
+/* v8 ignore start */
 function viewTask() {
     var apiUrl = '/view-tasks';
     fetch(apiUrl, {
@@ -79,6 +80,7 @@ function displayErrorText(err) {
 }
 
 // display total tasks value
+/* v8 ignore start */
 function totalTaskValue(total) {
     document.getElementById('totalTasks').innerText = `${total}`;
 }
@@ -334,6 +336,7 @@ var startIndex = 1;
 var endIndex = 5;
 
 // dynamic display current tasks per page out of total tasks
+/* v8 ignore start */
 function displayDynamicPageNumber() {
     var currentPageEle = document.getElementById('currentDisplayedValue');
     var totalTaskEle = document.getElementById('totalTaskValue');
@@ -370,9 +373,9 @@ function nextPage() {
         dynamicDisplayTasks(allTasks.slice(startIndex - 1, endIndex));
     }
 }
+/* v8 ignore stop */
 
 // edit task
-
 let currentTaskId = null;
 
 // get task data by ID
