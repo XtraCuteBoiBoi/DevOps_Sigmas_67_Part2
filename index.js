@@ -1,12 +1,13 @@
 var express = require('express');
 var bodyParser = require("body-parser");
 var app = express();
+const path = require('path');
 const PORT = process.env.PORT || 5050
 var startPage = "index.html";
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
-app.use(express.static("./public"));
+
 
 const { searchTask } = require('./utils/AyersUtil');
 const { createTask, deleteTask } = require('./utils/JorellUtil');
@@ -17,6 +18,8 @@ const { sortTasks, filterTasks } = require('./utils/JanaUtil');
 app.get('/', (req, res) => {
     res.sendFile(__dirname + "/public/" + startPage);
 })
+
+app.use(express.static(path.join(__dirname, 'public')));
 
 // GET API (search tasks) - Ayers
 app.get('/tasks/search', searchTask);
@@ -35,6 +38,7 @@ app.put('/tasks/:id', editTask);
 // DELETE API (delete 1 task) - Jorell (67)
 app.delete('/tasks/:id', deleteTask);
 
+/* istanbul ignore next */
 server = app.listen(PORT, function () {
     const address = server.address();
     const baseUrl = `http://${address.address == "::" ? 'localhost' : address.address}:${address.port}`;

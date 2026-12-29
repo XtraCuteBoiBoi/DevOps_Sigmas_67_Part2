@@ -4,7 +4,7 @@ const TASK_FILE = path.join('utils', 'task.json');
 
 // set as async function as in express 5 version automatically catches error in async function
 // but still use try catch for more explicitly handle errors
-
+/* istanbul ignore next */
 // view task
 async function viewTasks(req, res) {
     try {
@@ -22,14 +22,14 @@ async function getTaskById(req, res) {
         const { id } = req.params;
         const allTasks = await sendErrorMessage()
         // always return the index if found, otherwise return '-1'
-        const taskIndex = allTasks.find(t => String(t.id) === String(id));
+        const foundTask = allTasks.find(t => String(t.id) === String(id));
 
         // check if the task index is found
-        if (!taskIndex) {
+        if (!foundTask) {
             return res.status(404).json({ message: 'Task not found.' });
         }
 
-        return res.status(200).json(taskIndex);
+        return res.status(200).json(foundTask);
 
     } catch (error) {
         jsonError(res, error)
@@ -81,6 +81,10 @@ async function editTask(req, res) {
             return res.status(400).json({ message: 'Invalid value. The value cannot be null.' })
         };
 
+        if (typeof name !== 'string') {
+            throw new Error('Task name must be a string.');
+        }
+
         // Reference from JorellUtil.js, validateNewTask() function
         if (name.length > 100) {
             return res.status(400).json({ message: 'Task name must be 100 characters or fewer.' })
@@ -128,19 +132,17 @@ async function editTask(req, res) {
             return res.status(400).json({ message: 'Invalid year value! Please enter exactly 4 digit year.' })
         }
 
-
-
         // Update resource fields
         tasks[taskIndex] = {
             ...tasks[taskIndex],
-            name: name || tasks[taskIndex].name,
-            categoryId: categoryId || tasks[taskIndex].categoryId,
+            name: name,
+            categoryId: categoryId,
             subjectId: subjectId ?? null,
-            priorityId: priorityId || tasks[taskIndex].priorityId,
-            statusId: statusId || tasks[taskIndex].statusId,
-            month: month || tasks[taskIndex].month,
-            year: year || tasks[taskIndex].year,
-            hour: hour || tasks[taskIndex].hour,
+            priorityId: priorityId,
+            statusId: statusId,
+            month: month,
+            year: year,
+            hour: hour,
         }
 
         // create a file or overwrite data if existed

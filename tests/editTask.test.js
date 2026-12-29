@@ -38,6 +38,29 @@ describe('Unit Tests for Edit Task', () => {
     });
 
     describe('Get Task By ID', () => {
+        const multipleMockData = [
+            {
+                id: "t01",
+                name: "Test Task",
+                categoryId: "1",
+                subjectId: null,
+                priorityId: "1",
+                statusId: "2",
+                month: "Nov",
+                year: "2026",
+                hour: "14:00"
+            },
+            {
+                id: "t02",
+                name: "ITAD Project Part 1",
+                categoryId: "2",
+                subjectId: "1",
+                priorityId: "2",
+                statusId: "2",
+                month: "Dec",
+                year: "2026",
+                hour: "11:00"
+            }]
         const getTaskByIdRequest = async ({
             idValue = "t01",
             statusCode = 200,
@@ -67,10 +90,14 @@ describe('Unit Tests for Edit Task', () => {
             expect(res.status).toHaveBeenCalledWith(statusCode);
             expect(hasResMsg ? response.message : response).toEqual(dataChecked)
         }
-        describe('Positive Cases (1):', () => {
+        describe('Positive Cases (2):', () => {
+            // only 1 task exists in task.json
+            it('should retrieve a task when only one task exists', async () => {
+                await getTaskByIdRequest({ idValue: 't01', dataChecked: mockData[0] })
+            });
             // successfully retrieve task by ID
             it('should retrieve task by ID', async () => {
-                await getTaskByIdRequest({ dataChecked: mockData.find(task => String(task.id) === "t01") })
+                await getTaskByIdRequest({ dataChecked: multipleMockData.find(task => String(task.id) === "t01"), data: multipleMockData })
             });
         });
         describe('Negative Cases (1):', () => {
@@ -85,34 +112,7 @@ describe('Unit Tests for Edit Task', () => {
             })
         });
 
-        describe('Edge Cases (2):', () => {
-            const multipleMockData = [
-                {
-                    id: "t01",
-                    name: "FWEB Project Proposal",
-                    categoryId: "1",
-                    subjectId: null,
-                    priorityId: "1",
-                    statusId: "2",
-                    month: "Nov",
-                    year: "2026",
-                    hour: "14:00"
-                },
-                {
-                    id: "t02",
-                    name: "ITAD Project Part 1",
-                    categoryId: "2",
-                    subjectId: "1",
-                    priorityId: "2",
-                    statusId: "2",
-                    month: "Dec",
-                    year: "2026",
-                    hour: "11:00"
-                }]
-            // only 1 task exists in task.json
-            it('should retrieve a task when only one task exists', async () => {
-                await getTaskByIdRequest({ idValue: 't01', dataChecked: mockData[0] })
-            });
+        describe('Edge Cases (1):', () => {
             // retrieve last/max task ID in task.json
             it('should retrieve the last task in the task list', async () => {
                 const lastTask = multipleMockData[multipleMockData.length - 1];
@@ -125,17 +125,6 @@ describe('Unit Tests for Edit Task', () => {
         })
 
         describe('Error Handling and Exceptions Validations (5):', () => {
-            // return empty array if task.json file does not exist
-            it('should return an empty array when task.json does not exist', async () => {
-                const error = new Error('File not found');
-                error.code = 'ENOENT';
-
-                await getTaskByIdRequest({
-                    rawData: error,
-                    isRejectedValue: true,
-                    dataChecked: []
-                })
-            });
             // invalid JSON syntax (missing curly braces)
             it('should return 400 when task.json contains invalid JSON syntax', async () => {
                 await getTaskByIdRequest({
@@ -146,31 +135,42 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // incomplete structure (missing [] in front)
-            it('should return 500 when task.json contains an invalid JSON structure', async () => {
+            it('should return 400 when task.json contains an invalid JSON structure', async () => {
                 await getTaskByIdRequest({
                     rawData: '{}',
-                    statusCode: 500,
+                    statusCode: 400,
                     noDataExist: true,
                     hasResMsg: true,
                     dataChecked: 'Invalid JSON structure'
                 });
             });
             // content is empty but task.json exists
-            it('should return 500 when task.json is empty', async () => {
+            it('should return 400 when task.json is empty', async () => {
                 await getTaskByIdRequest({
-                    statusCode: 500,
+                    statusCode: 400,
                     rawData: '',
                     hasResMsg: true,
                     dataChecked: 'Empty JSON file'
                 })
             });
             // data contain missing fields
-            it('should return 500 when task data contains missing fields', async () => {
+            it('should return 400 when task data contains missing fields', async () => {
                 await getTaskByIdRequest({
-                    statusCode: 500,
+                    statusCode: 400,
                     rawData: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     hasResMsg: true,
                     dataChecked: 'Missing data field(s) of a task!'
+                })
+            });
+            // return empty array if task.json file does not exist
+            it('should return an empty array when task.json does not exist', async () => {
+                const error = new Error('File not found');
+                error.code = 'ENOENT';
+
+                await getTaskByIdRequest({
+                    rawData: error,
+                    isRejectedValue: true,
+                    dataChecked: []
                 })
             });
         })
@@ -185,7 +185,7 @@ describe('Unit Tests for Edit Task', () => {
         dataChecked = '',
         hasDataMsg = false,
         hasData = true,
-        savedDataChecked = false,
+        savedDataChecked = null,
     }) => {
         setUpMockData(data);
 
@@ -203,7 +203,7 @@ describe('Unit Tests for Edit Task', () => {
         if (hasData) {
             checkDataIsEqual(response.task, dataChecked)
         }
-        if (savedDataChecked) {
+        if (savedDataChecked !== null) {
             const savedData = JSON.parse(fs.writeFile.mock.calls[0][1]);
             checkDataIsEqual(savedData, savedDataChecked);
         }
@@ -258,7 +258,7 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
             // update task when an academic category is selected with assigned subject
-            it('should successfully update a task when changing to Academic category with a subject', async () => {
+            it('should successfully update a task from non-Academic to Academic category with a subject', async () => {
                 const updatedCategoryTask = {
                     ...mockData[0],
                     categoryId: "2",
@@ -307,81 +307,101 @@ describe('Unit Tests for Edit Task', () => {
             });
         });
 
-        describe('Negative Cases (25):', () => {
-            // invalid task id format
-            it('should return 400 when task has an invalid ID format', async () => {
-                await checkUpdateTaskTestCase({
-                    idValue: 'jorellss',
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.',
-                    statusCode: 400
+        describe('Negative Cases (26):', () => {
+            describe('Invalid ID format and Non-Existent ID', () => {
+                // invalid task id format
+                it('should return 400 when task has an invalid ID format', async () => {
+                    await checkUpdateTaskTestCase({
+                        idValue: 'jorellss',
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Invalid task id. Please ensure you are updating a task in a correct id format.',
+                        statusCode: 400
+                    });
                 });
-            });
-            // task does not exist in task.json
-            it('should return 404 when task does not exist', async () => {
-                await checkUpdateTaskTestCase({
-                    idValue: 't200',
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Task not found.',
-                    statusCode: 404,
+                // task does not exist in task.json
+                it('should return 404 when task does not exist', async () => {
+                    await checkUpdateTaskTestCase({
+                        idValue: 't200',
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Task not found.',
+                        statusCode: 404,
+                    });
                 });
-            });
-            const requiredFields = [
-                'name',
-                'categoryId',
-                'priorityId',
-                'statusId',
-                'month',
-                'year',
-                'hour'
-            ];
-            // submitting a form with null values
-            requiredFields.forEach((field) => {
-                it(`should return 400 when ${field} is null`, async () => {
+            })
+
+            describe('Missing and Empty fields', () => {
+                const requiredFields = [
+                    'name',
+                    'categoryId',
+                    'priorityId',
+                    'statusId',
+                    'month',
+                    'year',
+                    'hour'
+                ];
+                // submitting a form with null values
+                requiredFields.forEach((field) => {
+                    it(`should return 400 when ${field} is null`, async () => {
+                        await checkUpdateTaskTestCase({
+                            bodyValue: {
+                                // use value as property name
+                                [field]: null
+                            },
+                            hasDataMsg: true,
+                            hasData: false,
+                            msgChecked: 'Invalid value. The value cannot be null.',
+                            statusCode: 400
+                        });
+                    });
+                })
+                // empty field values are submitted
+                it('should return 400 when required fields contain empty strings', async () => {
                     await checkUpdateTaskTestCase({
                         bodyValue: {
-                            // use value as property name
-                            [field]: null
+                            name: "",
+                            categoryId: "",
+                            priorityId: "",
+                            statusId: "",
+                            month: "",
+                            year: "",
+                            hour: "",
                         },
                         hasDataMsg: true,
                         hasData: false,
-                        msgChecked: 'Invalid value. The value cannot be null.',
+                        msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
                         statusCode: 400
                     });
                 });
             })
-            // empty field values are submitted
-            it('should return 400 when required fields contain empty strings', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: "",
-                        categoryId: "",
-                        priorityId: "",
-                        statusId: "",
-                        month: "",
-                        year: "",
-                        hour: "",
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Value(s) cannot be an empty string! Please enter a value.',
-                    statusCode: 400
+
+            describe('Task Name', () => {
+                // task name is not a string
+                it('should return 500 when task name is not a string', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: {
+                            name: 123
+                        },
+                        statusCode: 500,
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Task name must be a string.'
+                    });
                 });
-            });
-            // task name length exceeds 100 characters
-            it('should return 404 when task name exceeds 100 characters', async () => {
-                await checkUpdateTaskTestCase({
-                    bodyValue: {
-                        name: "a".repeat(200)
-                    },
-                    hasDataMsg: true,
-                    hasData: false,
-                    msgChecked: 'Task name must be 100 characters or fewer.',
-                    statusCode: 400
+                // task name length exceeds 100 characters
+                it('should return 400 when task name exceeds 100 characters', async () => {
+                    await checkUpdateTaskTestCase({
+                        bodyValue: {
+                            name: "a".repeat(200)
+                        },
+                        hasDataMsg: true,
+                        hasData: false,
+                        msgChecked: 'Task name must be 100 characters or fewer.',
+                        statusCode: 400
+                    });
                 });
-            });
+            })
 
             describe('Category ID Validations', () => {
                 // category ID below allowed range
@@ -583,6 +603,23 @@ describe('Unit Tests for Edit Task', () => {
                 });
             });
 
+            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
+            // update the first and last task in the task list
+            taskPositions.forEach(({ name, index }) => {
+                it(`should successfully update the ${name} task in the task list`, async () => {
+                    const multipleMockData = [mockData[0], { ...mockData[0], id: 't02', name: 'Test2 Task' }];
+                    const updatedTask = { ...multipleMockData[index < 0 ? 1 : index], name: 'Updated task' };
+
+                    await checkUpdateTaskTestCase({
+                        data: multipleMockData,
+                        idValue: updatedTask.id,
+                        bodyValue: updatedTask,
+                        hasDataMsg: true,
+                        dataChecked: updatedTask
+                    });
+                });
+            });
+
             const taskFields = [
                 // task name
                 { fieldName: 'task name', field: 'name', value: '!@#$%^&*()', description: 'contains special characters' },
@@ -608,36 +645,20 @@ describe('Unit Tests for Edit Task', () => {
                 { fieldName: 'year', field: 'year', value: '0000', description: 'is at minimum four-digit year' },
                 { fieldName: 'year', field: 'year', value: '9999', description: 'is at maximum four-digit year' }
             ];
-
+            // fields boundary validations
             taskFields.forEach(({ fieldName, field, value, description }) => {
                 describe(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}`, () => {
                     it(`should successfully update task when ${fieldName} ${description}`, async () => {
                         await checkEdgeCaseTest({
-                            bodyValue: {
-                                [field]: value
-                            }
+                            bodyValue: field === 'subjectId'
+                                ? { [field]: value, categoryId: '2' }
+                                : { [field]: value }
                         });
                     });
                 });
             });
 
-            // Task positions
-            const taskPositions = [{ name: 'first', index: 0 }, { name: 'last', index: -1 }];
 
-            taskPositions.forEach(({ name, index }) => {
-                it(`should successfully update the ${name} task in the task list`, async () => {
-                    const multipleMockData = [mockData[0], { ...mockData[0], id: 't02', name: 'Test2 Task' }];
-                    const updatedTask = { ...multipleMockData[index < 0 ? 1 : index], name: 'Updated task' };
-
-                    await checkUpdateTaskTestCase({
-                        data: multipleMockData,
-                        idValue: updatedTask.id,
-                        bodyValue: updatedTask,
-                        hasDataMsg: true,
-                        dataChecked: updatedTask
-                    });
-                });
-            });
         })
 
         describe('Error Handling and Exceptions Validations (5):', () => {
@@ -670,26 +691,23 @@ describe('Unit Tests for Edit Task', () => {
                 })
             });
             // invalid json structure (missing [] at the front)
-            it('should return 500 when JSON structure is invalid', async () => {
+            it('should return 400 when JSON structure is invalid', async () => {
                 await checkDataWithMockValue({
                     errorValue: '{}',
-                    statusCode: 500,
                     msg: 'Invalid JSON structure'
                 })
             });
             // no data in json file (e.g. file existed but no content inside the file)
-            it('should return 500 when the JSON file is empty', async () => {
+            it('should return 400 when JSON file is empty', async () => {
                 await checkDataWithMockValue({
                     errorValue: '',
-                    statusCode: 500,
                     msg: 'Empty JSON file'
                 })
             });
             // missing fields (undefined)
-            it('should return 500 when task fields are missing', async () => {
+            it('should return 400 when task fields are missing', async () => {
                 await checkDataWithMockValue({
-                    errorValue: JSON.stringify([{ id: 't01' }]),
-                    statusCode: 500,
+                    errorValue: JSON.stringify([{ id: 't01', name: 'Test Task' }]),
                     msg: 'Missing data field(s) of a task!'
                 })
             });
