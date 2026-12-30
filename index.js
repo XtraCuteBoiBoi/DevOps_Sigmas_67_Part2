@@ -40,11 +40,10 @@ app.delete('/tasks/:id', deleteTask);
 
 // Stryker disable next-all: BlockStatement
 /* istanbul ignore next */
-if (require.main === module) {
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
-}
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
 
 module.exports = { app };
 

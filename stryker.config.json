@@ -17,6 +17,5 @@
     "projectType": "custom",
     "configFile": "jest.stryker.config.js",
     "enableFindRelatedTests": false
-  },
-  "incremental": true
+  }
 }
