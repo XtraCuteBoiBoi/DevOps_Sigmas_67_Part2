@@ -13,6 +13,7 @@
   "testRunner": "jest",
   "coverageAnalysis": "perTest",
   "tempDirName": "stryker-tmp",
+  "cleanTempDir": "always",
   "jest": {
     "projectType": "custom",
     "configFile": "jest.stryker.config.js",
