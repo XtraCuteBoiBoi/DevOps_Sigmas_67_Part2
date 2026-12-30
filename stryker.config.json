@@ -7,11 +7,14 @@
     "progress"
   ],
   "mutate": [
-    "utils/WeiYeUtil.js"
+    "utils/WeiYeUtil.js",
+    "index.js"
   ],
   "testRunner": "jest",
   "coverageAnalysis": "perTest",
+  "tempDirName": "stryker-tmp",
   "jest": {
-    "configFile": "jest.config.js"
+    "configFile": "jest.stryker.config.js",
+    "enableFindRelatedTests": false
   }
 }

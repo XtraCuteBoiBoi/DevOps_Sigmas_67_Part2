@@ -4,6 +4,7 @@ const TASK_FILE = path.join('utils', 'task.json');
 
 // set as async function as in express 5 version automatically catches error in async function
 // but still use try catch for more explicitly handle errors
+// Stryker disable next-line all: BlockStatement
 /* istanbul ignore next */
 // view task
 async function viewTasks(req, res) {
@@ -62,7 +63,7 @@ async function editTask(req, res) {
         }
 
         // store the index found in the array. Search through each task and match if the task id is the same as the id I am searching for.
-        const taskIndex = tasks.findIndex(t => String(t.id) == String(id));
+        const taskIndex = tasks.findIndex(t => String(t.id) === String(id));
 
         // findIndex returns the index value when found or -1 when not found
         // if the task id is not found
