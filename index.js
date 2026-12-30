@@ -38,11 +38,14 @@ app.put('/tasks/:id', editTask);
 // DELETE API (delete 1 task) - Jorell (67)
 app.delete('/tasks/:id', deleteTask);
 
+// Stryker disable next-all: BlockStatement
 /* istanbul ignore next */
-server = app.listen(PORT, function () {
-    const address = server.address();
-    const baseUrl = `http://${address.address == "::" ? 'localhost' : address.address}:${address.port}`;
-    console.log(`Demo project at: ${baseUrl}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
 
-module.exports = { app, server }
+module.exports = { app };
+
+// module.exports = { app, server }

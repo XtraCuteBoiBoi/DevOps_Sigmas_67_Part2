@@ -6,6 +6,7 @@ module.exports = {
     testMatch: ['**/tests/**/*.test.js'],
     testPathIgnorePatterns: [
         '/node_modules/',
+        '/stryker-tmp/',
         '/.stryker-tmp/'
     ],
     // Enable code coverage collection

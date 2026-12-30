@@ -14,7 +14,9 @@
   "coverageAnalysis": "perTest",
   "tempDirName": "stryker-tmp",
   "jest": {
+    "projectType": "custom",
     "configFile": "jest.stryker.config.js",
     "enableFindRelatedTests": false
-  }
+  },
+  "incremental": true
 }

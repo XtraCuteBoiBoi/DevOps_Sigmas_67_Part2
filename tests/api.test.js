@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { app, server } = require('../index');
+const { app } = require('../index');
 const fs = require('fs').promises;
 const path = require('path');
 const TASK_FILE = path.join('utils', 'task.json');
@@ -18,7 +18,6 @@ beforeAll(async () => {
 // restore original data after all tests so that any update to the data will not be carried over
 afterAll(async () => {
     await fs.writeFile(TASK_FILE, originalData, 'utf8');
-    server.close()
 });
 
 const checkDataIsEqual = ({ data, dataChecked }) => {

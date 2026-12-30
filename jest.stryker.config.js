@@ -6,8 +6,14 @@ module.exports = {
     ],
 
     testPathIgnorePatterns: [
-        '/node_modules/',
-        '/.stryker-tmp/'
+        '<rootDir>/node_modules/',
+        '<rootDir>/stryker-tmp/',
+        '<rootDir>/.stryker-tmp/'
+    ],
+
+    modulePathIgnorePatterns: [
+        '<rootDir>/stryker-tmp/',
+        '<rootDir>/.stryker-tmp/'
     ],
 
     collectCoverage: false
