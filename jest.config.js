@@ -22,7 +22,7 @@ module.exports = {
     coverageDirectory: 'coverage/backend',
     // Define the format(s) for coverage reports
     // 'text' outputs to console, 'html' creates a browsable HTML report
-    coverageReporters: ['text', 'html', 'icov'],
+    coverageReporters: ['text', 'html', 'lcov'],
     // Set minimum coverage thresholds to enforce test quality
     // Tests will fail if coverage falls below these percentages
     coverageThreshold: {
