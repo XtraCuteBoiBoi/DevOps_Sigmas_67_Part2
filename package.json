@@ -8,19 +8,22 @@
     "test:coverage": "jest --verbose --coverage",
     "test-frontend": "npx playwright test",
     "test-frontend:coverage": "node generate-coverage.js",
-    "mutants": "stryker run"
+    "mutants": "stryker run",
+    "sonar": "node sonar.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "body-parser": "^2.4.0",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "fs": "^0.0.1-security",
     "playwright": "^1.66.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@sonar/scan": "^5.1.0",
     "@stryker-mutator/core": "^10.3.0",
     "@stryker-mutator/jest-runner": "^10.3.0",
     "@types/node": "^26.6.12",

@@ -169,3 +169,4 @@ test-results/.last-run.json
 
 #stryker report
 /reports
+/.scannerwork
