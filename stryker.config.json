@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "packageManager": "npm",
+  "reporters": [
+    "html",
+    "clear-text",
+    "progress"
+  ],
+  "mutate": [
+    "utils/WeiYeUtil.js",
+    "index.js"
+  ],
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "tempDirName": "stryker-tmp",
+  "cleanTempDir": "always",
+  "jest": {
+    "projectType": "custom",
+    "configFile": "jest.stryker.config.js",
+    "enableFindRelatedTests": false
+  }
+}

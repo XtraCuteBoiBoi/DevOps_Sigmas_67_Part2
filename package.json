@@ -7,7 +7,8 @@
     "test": "jest --verbose",
     "test:coverage": "jest --verbose --coverage",
     "test-frontend": "npx playwright test",
-    "test-frontend:coverage": "node generate-coverage.js"
+    "test-frontend:coverage": "node generate-coverage.js",
+    "mutants": "stryker run"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/jest-runner": "^10.3.0",
     "@types/node": "^26.6.12",
     "jest": "^29.7.0",
     "supertest": "^7.1.4"
