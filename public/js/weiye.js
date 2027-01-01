@@ -325,7 +325,7 @@ function dynamicDisplayTasks(tasks) {
             </tr>
         `;
 
-        counter + 1
+        counter += 1
     }
 
     htmlEle.innerHTML = container;
@@ -506,16 +506,16 @@ function closeEditButton() {
 }
 
 // listen to submit button when on clicked
-document.getElementById('editForm').addEventListener("submit", function (event) {
+document.getElementById('editForm').addEventListener("submit", async function (event) {
     event.preventDefault();
-    updateTask()
+    await updateTask()
 })
 
 // Reference from JorellUtil.js, validateNewTask() function
 const maxNameLength = 100
 
 // submit updated data to the backend API
-function updateTask() {
+async function updateTask() {
     const id = currentTaskId;
     var name = document.getElementById('editName').value;
     var categoryId = document.getElementById('editCategory').value;
@@ -575,7 +575,7 @@ function updateTask() {
     }
 
     // call the API and send updated task to DB
-    sendUpdatedTask(id, jsonData)
+    await sendUpdatedTask(id, jsonData)
 }
 // call API to update data in DB
 async function sendUpdatedTask(id, jsonData) {
